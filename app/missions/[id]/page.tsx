@@ -409,19 +409,19 @@ function MissionDetailContent() {
       </div>
 
       {/* Classroom Teaching & Beginner Walkthrough Banner */}
-      <div className="p-3.5 rounded-lg bg-cyan-950/20 border border-cyan-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs font-sans text-slate-300">
-        <div className="flex items-start gap-2.5">
-          <div className="p-1.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-400 shrink-0 mt-0.5">
-            <Lightbulb className="w-4 h-4" />
+      <div className="p-4 rounded-xl bg-gradient-to-r from-cyan-950/40 to-slate-900/40 border border-cyan-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-sm font-sans text-slate-200 shadow-lg">
+        <div className="flex items-start gap-3">
+          <div className="p-2 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 shrink-0 text-lg">
+            🎓
           </div>
           <div>
-            <span className="font-bold text-cyan-300 uppercase tracking-wider font-mono text-[11px] block">
-              🎓 Beginner Lab Walkthrough (Teaching Mode)
+            <span className="font-bold text-cyan-300 text-sm sm:text-base block">
+              Beginner Lab Walkthrough (Teaching Mode)
             </span>
-            <p className="text-slate-300 mt-0.5 text-xs">
-              <strong>Step 1:</strong> Read the objective on the left. &nbsp;•&nbsp;
-              <strong>Step 2:</strong> Click <span className="text-cyan-300 font-mono">⚡ Apply to Wireshark</span> to isolate matching packets. &nbsp;•&nbsp;
-              <strong>Step 3:</strong> Click a packet row on the right, read its details, and submit your answer!
+            <p className="text-slate-300 mt-1 text-xs sm:text-sm leading-relaxed">
+              <strong className="text-white">1. Read Goal:</strong> Look at the objective on the left. &nbsp;•&nbsp;
+              <strong className="text-cyan-300">2. Apply Filter:</strong> Click <span className="text-cyan-300 font-mono font-bold bg-slate-900/80 px-1.5 py-0.5 rounded border border-cyan-500/30">⚡ Apply to Wireshark</span> to isolate packets. &nbsp;•&nbsp;
+              <strong className="text-emerald-400">3. Find & Submit:</strong> Click a packet row on the right and type your answer!
             </p>
           </div>
         </div>
@@ -430,67 +430,58 @@ function MissionDetailContent() {
       {/* Main Split Grid: 5 Columns Left (Briefing/Submission/Debrief) | 7 Columns Right (Wireshark Analyzer) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Mission Briefing, Objectives, Hints & Answer Gateway */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 space-y-5">
           {/* Mission Briefing Panel */}
           <TerminalPanel
             title={`MISSION 0${mission.order_number}: ${mission.title.toUpperCase()}`}
-            badge={isCompleted ? "CLEARED" : "ACTIVE OBJECTIVE"}
+            badge={isCompleted ? "COMPLETED" : "ACTIVE EXERCISE"}
             variant={isCompleted ? "green" : "cyan"}
           >
-            <div className="space-y-3.5 text-xs font-mono">
+            <div className="space-y-4 text-sm font-sans">
               <div>
-                <span className="text-slate-500 uppercase tracking-wider block mb-0.5 text-[10px]">
-                  SUBTITLE:
-                </span>
-                <p className="text-cyan-400 font-bold text-xs">{mission.subtitle}</p>
-              </div>
-
-              <div>
-                <span className="text-slate-500 uppercase tracking-wider block mb-0.5 text-[10px]">
-                  SITUATION BRIEF:
-                </span>
-                <p className="text-slate-300 font-sans text-xs leading-relaxed">
+                <p className="text-cyan-400 font-bold text-sm sm:text-base">{mission.subtitle}</p>
+                <p className="text-slate-300 mt-1.5 leading-relaxed text-xs sm:text-sm">
                   {mission.briefing}
                 </p>
               </div>
 
               {/* Primary Objective Banner */}
-              <div className="p-2.5 rounded bg-cyan-950/30 border border-cyan-500/30 space-y-1">
-                <div className="flex items-center gap-1.5 font-bold uppercase text-cyan-400 text-[11px]">
-                  <Target className="w-3.5 h-3.5" />
-                  <span>PRIMARY OBJECTIVE</span>
+              <div className="p-3.5 rounded-xl bg-cyan-950/40 border border-cyan-500/40 space-y-1 shadow-sm">
+                <div className="flex items-center gap-2 font-bold uppercase text-cyan-300 text-xs sm:text-sm font-mono">
+                  <Target className="w-4 h-4 text-cyan-400" />
+                  <span>🎯 YOUR GOAL</span>
                 </div>
-                <p className="font-sans text-xs text-slate-200">
+                <p className="text-sm sm:text-base font-semibold text-white leading-relaxed">
                   {mission.objective}
                 </p>
               </div>
 
               {/* Step-by-Step Instructions */}
-              <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
-                <div className="flex items-center gap-1.5 font-bold uppercase text-slate-400 text-[11px]">
-                  <BookOpen className="w-3.5 h-3.5 text-purple-400" />
-                  <span>ANALYSIS GUIDE</span>
+              <div className="pt-2 border-t border-slate-800 space-y-2">
+                <div className="flex items-center gap-2 font-bold uppercase text-slate-300 text-xs sm:text-sm font-mono">
+                  <BookOpen className="w-4 h-4 text-purple-400" />
+                  <span>HOW TO SOLVE IN WIRESHARK</span>
                 </div>
-                <div className="whitespace-pre-line text-slate-400 font-sans text-xs bg-slate-900/60 p-2.5 rounded border border-slate-800">
+                <div className="whitespace-pre-line text-slate-300 text-xs sm:text-sm bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 leading-relaxed font-sans">
                   {mission.wireshark_guide}
                 </div>
               </div>
 
               {/* Suggested Filter Quick-Apply & Quick-Copy */}
               {mission.suggested_filter && (
-                <div className="p-2 rounded bg-slate-900/80 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 overflow-x-auto">
-                    <Filter className="w-3 h-3 text-cyan-400 shrink-0" />
-                    <span className="text-[10px] text-slate-400">RECOMMENDED FILTER:</span>
-                    <code className="text-cyan-300 text-xs font-bold whitespace-nowrap bg-slate-950 px-1 py-0.5 rounded border border-slate-800">
+                <div className="p-3 rounded-xl bg-slate-900/90 border border-cyan-500/30 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 overflow-x-auto">
+                    <Filter className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <span className="text-xs text-slate-400 font-mono">FILTER:</span>
+                    <code className="text-cyan-300 text-sm sm:text-base font-bold font-mono bg-slate-950 px-2 py-1 rounded-md border border-slate-800">
                       {mission.suggested_filter}
                     </code>
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setActiveFilter(mission.suggested_filter || "")}
-                      className="px-2 py-1 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 hover:text-white hover:bg-cyan-900/80 text-[10px] font-bold flex items-center gap-1 transition-colors"
+                      className="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 hover:bg-cyan-400 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all shadow-md shadow-cyan-500/20 active:scale-95"
                       title="Apply this filter directly into the Wireshark table"
                     >
                       <span>⚡ Apply to Wireshark</span>
@@ -498,13 +489,13 @@ function MissionDetailContent() {
                     <button
                       type="button"
                       onClick={() => copyFilter(mission.suggested_filter)}
-                      className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300 transition-colors shrink-0"
+                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors shrink-0"
                       title="Copy filter to clipboard"
                     >
                       {copiedFilter ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <Check className="w-4 h-4 text-emerald-400" />
                       ) : (
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-4 h-4" />
                       )}
                     </button>
                   </div>
@@ -515,16 +506,16 @@ function MissionDetailContent() {
 
           {/* Challenge & Answer Submission Form */}
           <TerminalPanel
-            title="CHALLENGE GATEWAY"
-            badge="LIVE VALIDATION"
+            title="SUBMIT YOUR ANSWER"
+            badge="EXERCISE CHALLENGE"
             variant={isCompleted ? "green" : "cyan"}
           >
-            <form onSubmit={handleSubmit} className="space-y-3.5 text-xs font-mono">
+            <form onSubmit={handleSubmit} className="space-y-4 text-sm font-sans">
               <div>
-                <label className="text-cyan-400 font-bold uppercase tracking-wider block mb-1">
+                <label className="text-cyan-300 font-bold uppercase tracking-wider block mb-1.5 text-xs font-mono">
                   QUESTION:
                 </label>
-                <div className="text-slate-100 font-sans bg-slate-900/80 p-3 rounded border border-cyan-500/20 text-xs">
+                <div className="text-white font-medium bg-slate-900/90 p-4 rounded-xl border border-cyan-500/30 text-sm sm:text-base leading-relaxed">
                   {mission.challenge_question}
                 </div>
               </div>
@@ -532,34 +523,34 @@ function MissionDetailContent() {
               {/* Feedback Alert */}
               {result && (
                 <div
-                  className={`p-3 rounded border text-xs font-mono ${
+                  className={`p-4 rounded-xl border text-sm font-sans ${
                     result.correct
-                      ? "bg-emerald-950/70 border-emerald-500/60 text-emerald-300 shadow-green-glow/20"
-                      : "bg-rose-950/70 border-rose-500/60 text-rose-300 shadow-red-glow/20"
+                      ? "bg-emerald-950/70 border-emerald-500/60 text-emerald-200 shadow-green-glow/20"
+                      : "bg-rose-950/70 border-rose-500/60 text-rose-200 shadow-red-glow/20"
                   }`}
                 >
-                  <div className="flex items-start gap-2">
+                  <div className="flex items-start gap-3">
                     {result.correct ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                     ) : (
-                      <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                      <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
                     )}
                     <div>
-                      <p className="font-bold">
+                      <p className="font-bold text-base">
                         {result.correct
-                          ? "OBJECTIVE ACCOMPLISHED!"
-                          : "INCORRECT TELEMETRY SUBMISSION"}
+                          ? "🎉 CHALLENGE CLEARED!"
+                          : "❌ NOT QUITE RIGHT — TRY AGAIN"}
                       </p>
-                      <p className="text-[11px] mt-0.5 text-slate-300 font-sans">
+                      <p className="text-xs sm:text-sm mt-1 text-slate-200">
                         {result.message}
                       </p>
                       {result.correct && result.xp_awarded && (
-                        <div className="mt-1.5 flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-300 text-[10px] font-bold">
-                            +{result.xp_awarded} XP REWARDED
+                        <div className="mt-2 flex items-center gap-2 font-mono">
+                          <span className="px-2.5 py-1 rounded-md bg-emerald-900/70 text-emerald-300 text-xs font-bold">
+                            +{result.xp_awarded} XP EARNED
                           </span>
                           {result.badge_awarded && (
-                            <span className="px-2 py-0.5 rounded bg-cyan-900/60 text-cyan-300 text-[10px] font-bold">
+                            <span className="px-2.5 py-1 rounded-md bg-cyan-900/70 text-cyan-300 text-xs font-bold">
                               ★ BADGE UNLOCKED: {result.badge_awarded.toUpperCase()}
                             </span>
                           )}
@@ -571,18 +562,22 @@ function MissionDetailContent() {
               )}
 
               {/* Answer Input */}
-              <div className="space-y-1.5">
-                <CyberInput
-                  label="OPERATIVE ANSWER"
+              <div className="space-y-2">
+                <label className="text-slate-300 font-bold uppercase tracking-wider block text-xs font-mono">
+                  YOUR ANSWER:
+                </label>
+                <input
+                  type="text"
                   name="answer"
                   value={answer}
                   onChange={(e) => setAnswer(e.target.value)}
                   placeholder={answerHelp.placeholder}
                   disabled={isCompleted || submitting}
                   required
+                  className="w-full bg-slate-950 text-white text-base sm:text-lg font-mono px-4 py-3 rounded-xl border border-cyan-500/30 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20 disabled:opacity-50 transition-all placeholder:text-slate-500 placeholder:font-sans"
                 />
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-sans px-1">
-                  <span className="text-cyan-400 font-bold font-mono">💡 HINT:</span>
+                <div className="flex items-center gap-1.5 text-xs text-slate-300 font-sans px-1">
+                  <span className="text-cyan-400 font-bold font-mono">💡 FORMAT:</span>
                   <span>{answerHelp.example}</span>
                 </div>
               </div>
@@ -591,63 +586,63 @@ function MissionDetailContent() {
                 type="submit"
                 variant={isCompleted ? "green" : "cyan"}
                 size="md"
-                className="w-full"
+                className="w-full py-3 text-sm sm:text-base font-bold shadow-lg"
                 loading={submitting}
                 disabled={isCompleted}
-                rightIcon={<Send className="w-3.5 h-3.5" />}
+                rightIcon={<Send className="w-4 h-4" />}
               >
-                {isCompleted ? "CHALLENGE CLEARED" : "SUBMIT FINDING"}
+                {isCompleted ? "🎉 EXERCISE CLEARED" : "🚀 CHECK MY ANSWER"}
               </CyberButton>
 
               {/* Interactive Progressive Hints Hub */}
               {mission.hints && mission.hints.length > 0 && (
-                <div className="pt-3 border-t border-slate-800 space-y-2">
+                <div className="pt-3 border-t border-slate-800 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs text-amber-400 font-bold uppercase tracking-wider">
-                      <Lightbulb className="w-3.5 h-3.5" />
-                      <span>TACTICAL HINTS & CLUES</span>
+                    <div className="flex items-center gap-1.5 text-xs sm:text-sm text-amber-400 font-bold uppercase tracking-wider font-mono">
+                      <Lightbulb className="w-4 h-4" />
+                      <span>NEED A HINT?</span>
                     </div>
-                    <span className="text-[10px] text-slate-500 font-mono">
-                      {hintIndex >= 0 ? `CLUE ${hintIndex + 1} OF ${mission.hints.length}` : "3 TIERS AVAILABLE"}
+                    <span className="text-xs text-slate-400 font-mono">
+                      {hintIndex >= 0 ? `HINT ${hintIndex + 1} OF ${mission.hints.length}` : "3 TIERS"}
                     </span>
                   </div>
 
                   {/* Hint Level Selector Pills */}
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-3 gap-2">
                     {mission.hints.map((_, idx) => (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => setHintIndex(hintIndex === idx ? -1 : idx)}
-                        className={`py-1 px-1.5 text-[10px] rounded border font-mono uppercase transition-all flex items-center justify-center gap-1 ${
+                        className={`py-2 px-2 text-xs sm:text-sm rounded-lg border font-mono transition-all flex items-center justify-center gap-1 ${
                           hintIndex === idx
                             ? "bg-amber-500/20 border-amber-400 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.2)] font-bold"
-                            : "bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-300"
+                            : "bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
                         }`}
                       >
-                        <span>{idx === 0 ? "1. FILTER" : idx === 1 ? "2. LOCATE" : "3. ANSWER"}</span>
+                        <span>{idx === 0 ? "💡 1. Filter" : idx === 1 ? "🔍 2. Packet" : "🎯 3. Format"}</span>
                       </button>
                     ))}
                   </div>
 
                   {/* Active Hint Content Card */}
                   {hintIndex >= 0 && mission.hints[hintIndex] && (
-                    <div className="p-3 rounded bg-amber-950/25 border border-amber-500/40 text-amber-200 text-xs font-sans space-y-1.5 animate-fadeIn">
-                      <div className="flex items-center justify-between text-[11px] font-mono font-bold text-amber-400">
+                    <div className="p-3.5 rounded-xl bg-amber-950/25 border border-amber-500/40 text-amber-200 text-xs sm:text-sm font-sans space-y-1.5 animate-fadeIn">
+                      <div className="flex items-center justify-between text-xs font-mono font-bold text-amber-400">
                         <span>
-                          {hintIndex === 0 && "STAGE 1: RECON DISPLAY FILTER"}
-                          {hintIndex === 1 && "STAGE 2: PACKET INSPECTION & HIGHLIGHT"}
-                          {hintIndex === 2 && "STAGE 3: DIRECT ANSWER EXTRACTION"}
+                          {hintIndex === 0 && "STAGE 1: WHAT FILTER TO USE"}
+                          {hintIndex === 1 && "STAGE 2: WHERE TO LOOK IN PACKET"}
+                          {hintIndex === 2 && "STAGE 3: EXACT ANSWER EXTRACTION"}
                         </span>
                         <button
                           type="button"
                           onClick={() => setHintIndex((prev) => (prev < mission.hints!.length - 1 ? prev + 1 : 0))}
-                          className="text-[10px] underline hover:text-amber-300"
+                          className="text-xs underline hover:text-amber-300"
                         >
-                          Next Clue →
+                          Next Hint →
                         </button>
                       </div>
-                      <p className="leading-relaxed text-amber-200/90">{mission.hints[hintIndex]}</p>
+                      <p className="leading-relaxed text-amber-100">{mission.hints[hintIndex]}</p>
                     </div>
                   )}
                 </div>
@@ -657,8 +652,8 @@ function MissionDetailContent() {
               {isCompleted && mission.order_number < 5 && (
                 <div className="pt-2 border-t border-slate-800">
                   <Link href={`/missions/${mission.order_number + 1}`}>
-                    <CyberButton variant="cyan" size="sm" className="w-full">
-                      ADVANCE TO MISSION 0{mission.order_number + 1} →
+                    <CyberButton variant="cyan" size="md" className="w-full py-3 text-sm sm:text-base font-bold">
+                      NEXT EXERCISE: MISSION 0{mission.order_number + 1} →
                     </CyberButton>
                   </Link>
                 </div>
@@ -666,69 +661,67 @@ function MissionDetailContent() {
             </form>
           </TerminalPanel>
 
-          {/* REAL-WORLD CYBER DEFENSE DEBRIEF (Visible upon completion or toggled) */}
+          {/* REAL-WORLD CYBER DEFENSE DEBRIEF (Clean, friendly card) */}
           {mission.real_world_debrief && (
             <TerminalPanel
-              title="REAL-WORLD CYBER DEFENSE DEBRIEF"
-              badge={isCompleted ? "VERIFIED MISSION INTEL" : "SOC FIELD GUIDE"}
+              title="REAL-WORLD CYBERSECURITY"
+              badge="SOC FIELD STORY"
               variant={isCompleted ? "green" : "purple"}
             >
-              <div className="space-y-3.5 text-xs font-sans">
+              <div className="space-y-4 text-xs sm:text-sm font-sans">
                 {/* Header Banner */}
                 <div
-                  className={`p-3 rounded border ${
+                  className={`p-3.5 rounded-xl border ${
                     isCompleted
                       ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-200"
                       : "bg-purple-950/40 border-purple-500/40 text-purple-200"
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-mono font-bold text-[11px] mb-1">
+                  <div className="flex items-center gap-2 font-mono font-bold text-xs sm:text-sm mb-1">
                     <ShieldAlert className="w-4 h-4 text-cyan-400" />
-                    <span className="uppercase tracking-wider">
-                      How Real Security Analysts Use This
-                    </span>
+                    <span>How Real Security Analysts Use This</span>
                   </div>
-                  <p className="text-slate-300 text-xs leading-relaxed">
+                  <p className="text-slate-300 leading-relaxed text-xs sm:text-sm">
                     {mission.real_world_debrief.threat_scenario}
                   </p>
                 </div>
 
                 {/* SOC Analyst Workflow */}
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-cyan-400 uppercase">
-                    <Workflow className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>SOC Analyst & Incident Responder Workflow</span>
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-1.5 font-mono text-xs sm:text-sm font-bold text-cyan-400 uppercase">
+                    <Workflow className="w-4 h-4 text-cyan-400" />
+                    <span>Real SOC Analyst Workflow</span>
                   </div>
-                  <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800 text-slate-300 leading-relaxed">
+                  <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 leading-relaxed text-xs sm:text-sm">
                     {mission.real_world_debrief.soc_workflow}
                   </div>
                 </div>
 
                 {/* MITRE ATT&CK & Forensics Tools Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono text-xs">
                   {/* MITRE ATT&CK */}
-                  <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800 flex flex-col justify-between">
-                    <span className="text-slate-400 text-[10px] uppercase font-bold">
+                  <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between">
+                    <span className="text-slate-400 uppercase font-bold text-[11px]">
                       MITRE ATT&CK Technique
                     </span>
-                    <span className="text-purple-300 font-bold mt-1">
+                    <span className="text-purple-300 font-bold mt-1 text-xs sm:text-sm">
                       {mission.real_world_debrief.mitre_attack}
                     </span>
-                    <span className="text-slate-500 text-[10px] mt-0.5 font-mono">
+                    <span className="text-slate-500 text-[11px] mt-0.5">
                       ID: {mission.real_world_debrief.mitre_technique_id}
                     </span>
                   </div>
 
                   {/* Industry Tools */}
-                  <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800 flex flex-col justify-between">
-                    <span className="text-slate-400 text-[10px] uppercase font-bold">
+                  <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between">
+                    <span className="text-slate-400 uppercase font-bold text-[11px]">
                       Industry Forensics Tools
                     </span>
-                    <div className="flex flex-wrap gap-1 mt-1">
+                    <div className="flex flex-wrap gap-1.5 mt-1.5">
                       {mission.real_world_debrief.tools_used.map((tool) => (
                         <span
                           key={tool}
-                          className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 text-[10px]"
+                          className="px-2 py-0.5 rounded-md bg-slate-800 text-cyan-300 text-xs"
                         >
                           {tool}
                         </span>
@@ -738,8 +731,8 @@ function MissionDetailContent() {
                 </div>
 
                 {/* Tactical Takeaway */}
-                <div className="p-2.5 rounded bg-slate-950 border border-cyan-500/20 text-slate-300">
-                  <span className="font-mono font-bold text-cyan-400 mr-1.5 uppercase text-[11px]">
+                <div className="p-3 rounded-xl bg-slate-950 border border-cyan-500/20 text-slate-300 text-xs sm:text-sm leading-relaxed">
+                  <span className="font-mono font-bold text-cyan-400 mr-2 uppercase">
                     Key Cybersecurity Takeaway:
                   </span>
                   {mission.real_world_debrief.takeaway}

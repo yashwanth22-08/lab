@@ -256,59 +256,59 @@ function MissionHubContent() {
                 <div
                   key={mission.id}
                   className={`
-                    relative rounded-md border p-5 transition-all duration-300 font-mono
+                    relative rounded-2xl border p-6 transition-all duration-300
                     ${
                       isCompleted
-                        ? "bg-slate-950/80 border-emerald-500/40 hover:border-emerald-400 shadow-green-glow/10"
+                        ? "bg-slate-950/85 border-emerald-500/40 hover:border-emerald-400 shadow-green-glow/10"
                         : isUnlocked
                         ? "bg-slate-950/90 border-cyan-500/40 hover:border-cyan-400 shadow-cyan-glow/20"
                         : "bg-slate-950/40 border-slate-800/60 opacity-60 pointer-events-none"
                     }
                   `}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1.5 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-cyan-400 font-bold uppercase tracking-wider">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                    <div className="space-y-2 flex-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="text-xs sm:text-sm text-cyan-400 font-bold uppercase tracking-wider font-mono">
                           MISSION 0{mission.order_number}
                         </span>
                         <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded border uppercase tracking-wider ${difficultyColor}`}
+                          className={`text-xs font-bold px-2.5 py-0.5 rounded-full border uppercase tracking-wider ${difficultyColor}`}
                         >
                           {mission.difficulty}
                         </span>
 
                         {isCompleted ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-bold bg-emerald-950/40 border border-emerald-500/30 px-2 py-0.5 rounded">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                          <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold bg-emerald-950/50 border border-emerald-500/40 px-2.5 py-0.5 rounded-full">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                             <span>COMPLETED</span>
                           </span>
                         ) : isUnlocked ? (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-cyan-400 font-bold bg-cyan-950/40 border border-cyan-500/30 px-2 py-0.5 rounded">
-                            <Unlock className="w-3 h-3 text-cyan-400" />
-                            <span>UNLOCKED</span>
+                          <span className="inline-flex items-center gap-1.5 text-xs text-cyan-300 font-bold bg-cyan-950/50 border border-cyan-500/40 px-2.5 py-0.5 rounded-full">
+                            <Unlock className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>READY TO PLAY</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500 font-bold bg-slate-900 border border-slate-800 px-2 py-0.5 rounded">
-                            <Lock className="w-3 h-3 text-slate-500" />
+                          <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 font-bold bg-slate-900 border border-slate-800 px-2.5 py-0.5 rounded-full">
+                            <Lock className="w-3.5 h-3.5 text-slate-500" />
                             <span>LOCKED</span>
                           </span>
                         )}
                       </div>
 
-                      <h3 className="text-lg font-bold text-white uppercase tracking-wider">
+                      <h3 className="text-xl sm:text-2xl font-bold text-white tracking-wide">
                         {mission.title}
                       </h3>
-                      <p className="text-xs text-cyan-300/80 font-mono">
-                        // {mission.subtitle}
+                      <p className="text-sm text-cyan-300 font-medium">
+                        {mission.subtitle}
                       </p>
-                      <p className="text-xs text-slate-400 font-sans line-clamp-2 pt-1">
+                      <p className="text-sm text-slate-300 font-sans leading-relaxed line-clamp-2 pt-0.5">
                         {mission.description}
                       </p>
                     </div>
 
-                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800">
-                      <span className="text-xs font-bold text-cyan-400 tracking-wider">
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-3 shrink-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-800">
+                      <span className="text-sm sm:text-base font-bold text-amber-300 font-mono tracking-wider">
                         +{mission.xp_reward} XP
                       </span>
 
@@ -316,15 +316,16 @@ function MissionHubContent() {
                         <Link href={`/missions/${mission.order_number}`}>
                           <CyberButton
                             variant={isCompleted ? "green" : "cyan"}
-                            size="sm"
-                            rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                            size="md"
+                            className="px-4 py-2 font-bold text-sm shadow-md"
+                            rightIcon={<ArrowRight className="w-4 h-4" />}
                           >
-                            {isCompleted ? "REVIEW" : "ENTER MISSION"}
+                            {isCompleted ? "REVIEW LAB" : "START EXERCISE"}
                           </CyberButton>
                         </Link>
                       ) : (
-                        <span className="text-xs text-slate-600 flex items-center gap-1">
-                          <Lock className="w-3.5 h-3.5" />
+                        <span className="text-xs sm:text-sm text-slate-500 flex items-center gap-1 font-mono">
+                          <Lock className="w-4 h-4" />
                           <span>LOCKED</span>
                         </span>
                       )}
