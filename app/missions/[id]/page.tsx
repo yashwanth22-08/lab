@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { TerminalPanel } from "@/components/ui/TerminalPanel";
 import { CyberButton } from "@/components/ui/CyberButton";
 import { CyberInput } from "@/components/ui/CyberInput";
+import { PacketAnalyzer } from "@/components/analyzer/PacketAnalyzer";
 import type { Mission, MissionProgress } from "@/types/database";
 import {
   Radar,
@@ -23,6 +24,8 @@ import {
   Filter,
   Copy,
   Check,
+  Target,
+  BookOpen,
 } from "lucide-react";
 
 const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
@@ -35,17 +38,17 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     xp_reward: 250,
     pcap_file: "/pcaps/mission-01/packet-radar.pcapng",
     briefing:
-      "Welcome Operative. An unidentified workstation beaconed outward to an external server. Your task is to inspect the capture file, identify the transmission frame, and verify the network protocol used.",
+      "Welcome Operative. An unidentified workstation beaconed outward across internal subnets. Your task is to inspect the capture file in the Packet Analyzer, identify the transmission frame sent from 192.168.10.20, and determine its network protocol.",
     objective:
-      "Locate the packet transmitted from 192.168.1.10 to 8.8.8.8 and identify the protocol name.",
+      "Find the packet sent from 192.168.10.20 in the Packet Analyzer. Identify the protocol name used.",
     wireshark_guide:
-      "1. Download and open the PCAP capture.\n2. Review the Packet List columns: No., Time, Source, Destination, Protocol, Length, Info.\n3. Find the frame where Source IP is 192.168.1.10 and Destination is 8.8.8.8.\n4. Examine the Protocol column or Packet Details window.",
-    suggested_filter: "ip.src == 192.168.1.10 && ip.dst == 8.8.8.8",
+      "1. Examine the Packet Table in the right panel.\n2. Scroll down or apply a display filter: `ip.src == 192.168.10.20`.\n3. Click on the packet row to inspect its protocol layers in the Packet Details panel.\n4. Check the Protocol column or Internet Protocol layer.",
+    suggested_filter: "ip.src == 192.168.10.20",
     challenge_question:
-      "What protocol is being used for the transmission from 192.168.1.10 to 8.8.8.8?",
+      "What protocol is being used for the packet sent from 192.168.10.20?",
     hints: [
-      "Check the Protocol column in the main packet list table.",
-      "The destination port is 53, which corresponds to Domain Name System queries.",
+      "Look at the Packet Table or apply the filter `ip.src == 192.168.10.20`.",
+      "Check the Protocol column in the table or the Internet Control Message Protocol layer in Packet Details.",
     ],
   },
   2: {
@@ -57,17 +60,17 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     xp_reward: 250,
     pcap_file: "/pcaps/mission-02/protocol-hunt.pcapng",
     briefing:
-      "SOC sensors triggered an alert on ICMP echo flood requests traversing internal subnets. Filter through the congested traffic capture to pinpoint the originating node.",
+      "SOC sensors triggered an alert on ICMP echo flood requests traversing internal subnets. Filter through the congested traffic capture to pinpoint the originating node IP address.",
     objective:
-      "Apply an ICMP filter in Wireshark and identify the Source IP address issuing the Echo (ping) requests.",
+      "Apply an `icmp` filter in the Display Filter bar and identify the Source IP address sending the Echo (ping) requests.",
     wireshark_guide:
-      "1. Open the PCAP file in Wireshark.\n2. In the top filter bar, enter the display filter `icmp` and press Enter.\n3. Locate the frame with Info: `Echo (ping) request`.\n4. Extract the Source IP address from the frame.",
+      "1. In the Display Filter bar on the right, type `icmp` and press Enter.\n2. Locate the frame with Info: `Echo (ping) request`.\n3. Extract the Source IP address from the packet list or IP layer.",
     suggested_filter: "icmp",
     challenge_question:
       "What is the Source IP address sending the ICMP Echo (ping) request?",
     hints: [
-      "Type `icmp` into the green filter bar at the top of Wireshark to filter out TCP and UDP packets.",
-      "Inspect the Source column for the ping request frame.",
+      "Type `icmp` into the filter bar to isolate ICMP frames from background TCP and DNS traffic.",
+      "Inspect the Source column for the ping request frame (e.g. 192.168.1.45).",
     ],
   },
   3: {
@@ -83,13 +86,13 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     objective:
       "Find the resolved IP address for the domain query `update-server.cyberlab.internal`.",
     wireshark_guide:
-      "1. Open the PCAP file.\n2. Filter by `dns` or `dns.flags.response == 1`.\n3. Expand the `Domain Name System (response)` packet details.\n4. Under Answers, find the IPv4 address assigned to the host.",
-    suggested_filter: "dns.flags.response == 1",
+      "1. Filter the capture by `dns`.\n2. Locate the response packet to `update-server.cyberlab.internal`.\n3. Select the packet and expand the `Domain Name System` section in the Packet Details panel.\n4. Check the `Resolved Answer IP` field.",
+    suggested_filter: "dns",
     challenge_question:
       "What IP address was returned in the DNS response for update-server.cyberlab.internal?",
     hints: [
-      "Apply the filter `dns` and locate the response packet corresponding to the query.",
-      "Expand the 'Answers' tree inside the Packet Details pane to see the resolved IP address.",
+      "Apply the filter `dns` and find the response packet.",
+      "Expand 'Domain Name System' in Packet Details to see the resolved IP address (10.240.12.88).",
     ],
   },
   4: {
@@ -105,7 +108,7 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     objective:
       "Identify the destination port targeted by the client in the initial SYN packet.",
     wireshark_guide:
-      "1. Open the PCAP in Wireshark.\n2. Filter by `tcp.flags.syn == 1 && tcp.flags.ack == 0` to find handshake connection requests.\n3. In Packet Details, inspect Transmission Control Protocol -> Destination Port.",
+      "1. Apply filter `tcp.flags.syn == 1 && tcp.flags.ack == 0` to isolate the initial handshake packet.\n2. Select the packet and examine the `Transmission Control Protocol` header in Packet Details.\n3. Find the `Destination Port` value.",
     suggested_filter: "tcp.flags.syn == 1 && tcp.flags.ack == 0",
     challenge_question:
       "What destination port was targeted in the initial TCP SYN packet?",
@@ -123,18 +126,18 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     xp_reward: 500,
     pcap_file: "/pcaps/mission-05/suspicious-packet.pcapng",
     briefing:
-      "EMERGENCY PROTOCOL ACTIVATED: High-volume exfiltration identified over an unconventional port. Trace the stream, reconstruct the TCP flow, and extract the secret flag string.",
+      "EMERGENCY PROTOCOL ACTIVATED: High-volume exfiltration identified over an unconventional port. Trace the stream, inspect the TCP payload, and extract the secret flag string.",
     objective:
-      "Follow the suspicious TCP stream to uncover the secret flag format: FLAG{...}",
+      "Inspect the suspicious high-port stream and find the secret flag formatted as: FLAG{...}",
     wireshark_guide:
-      "1. Open the PCAP file.\n2. Filter for non-standard ports or examine Protocol Hierarchy (Statistics -> Protocol Hierarchy).\n3. Right-click the suspicious TCP stream and select `Follow -> TCP Stream`.\n4. Search for the ASCII flag.",
-    suggested_filter: "tcp.port == 8443 || tcp.payload",
+      "1. Filter for `tcp.port == 8443`.\n2. Select the data-bearing packet (PSH/ACK).\n3. Inspect the `Raw Packet Bytes` panel at the bottom or the HTTP layer.\n4. Locate the string beginning with FLAG{.",
+    suggested_filter: "tcp.port == 8443",
     challenge_question:
       "What is the secret flag retrieved from the suspicious stream payload?",
     hints: [
-      "Filter for `tcp.port == 8443` or look for large payloads.",
-      "Use 'Follow TCP Stream' in Wireshark to read ASCII communication text.",
-      "The answer is formatted like FLAG{...}",
+      "Filter for `tcp.port == 8443` to isolate the exfiltration stream.",
+      "Look at the ASCII column in the Packet Bytes panel for the flag.",
+      "The answer is formatted like FLAG{PACKET_MASTER_...}",
     ],
   },
 };
@@ -153,7 +156,6 @@ function MissionDetailContent() {
   const [answer, setAnswer] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [hintIndex, setHintIndex] = useState(-1);
-  const [copiedFilter, setCopiedFilter] = useState(false);
 
   const [result, setResult] = useState<{
     correct?: boolean;
@@ -173,7 +175,11 @@ function MissionDetailContent() {
           .maybeSingle();
 
         if (dbMission) {
-          setMission(dbMission);
+          // Merge with canonical metadata
+          setMission({
+            ...CANONICAL_MISSIONS[missionId],
+            ...dbMission,
+          });
         }
 
         const { data: dbProgress } = await supabase
@@ -193,13 +199,6 @@ function MissionDetailContent() {
 
     loadMission();
   }, [user, missionId, supabase]);
-
-  const copyFilter = (text?: string) => {
-    if (!text) return;
-    navigator.clipboard.writeText(text);
-    setCopiedFilter(true);
-    setTimeout(() => setCopiedFilter(false), 2000);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,158 +247,111 @@ function MissionDetailContent() {
   const isCompleted = progress?.status === "COMPLETED" || result?.correct;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 font-mono space-y-6">
-      {/* Breadcrumb Navigation */}
-      <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-        <Link
-          href="/missions"
-          className="inline-flex items-center gap-2 text-xs text-cyan-400 hover:text-cyan-300 font-bold uppercase tracking-wider transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>RETURN TO MISSION HUB</span>
-        </Link>
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 font-mono space-y-5">
+      {/* Top Workspace Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-cyan-500/20 pb-4">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/missions"
+            className="inline-flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 font-bold uppercase tracking-wider transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>MISSION HUB</span>
+          </Link>
 
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-slate-500 uppercase">TIER CLEARANCE</span>
-          <span className="text-xs font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-2 py-0.5 rounded">
-            LEVEL 0{mission.order_number}
-          </span>
-        </div>
-      </div>
+          <span className="text-slate-700">|</span>
 
-      {/* Mission Banner Header */}
-      <div className="p-6 rounded-md bg-slate-950/80 border border-cyan-500/30 backdrop-blur-md relative overflow-hidden">
-        <span className="absolute -top-1 -left-1 w-2.5 h-2.5 border-t-2 border-l-2 border-cyan-400" />
-        <span className="absolute -bottom-1 -right-1 w-2.5 h-2.5 border-b-2 border-r-2 border-cyan-400" />
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <span className="text-xs text-cyan-400 uppercase font-bold tracking-widest block">
-              TACTICAL OPERATION 0{mission.order_number}
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white uppercase tracking-wider">
-              {mission.title}
-            </h1>
-            <p className="text-xs text-cyan-300 font-mono">
-              // {mission.subtitle}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4 border-t sm:border-t-0 sm:border-l border-slate-800 pt-3 sm:pt-0 sm:pl-6">
-            <div>
-              <span className="text-[10px] text-slate-500 uppercase tracking-widest block">
-                REWARD
-              </span>
-              <span className="text-lg font-bold text-cyan-400">
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-white uppercase tracking-wider flex items-center gap-2">
+              <span>MISSION 0{mission.order_number}: {mission.title}</span>
+              <span className="text-xs px-2 py-0.5 rounded border border-cyan-500/40 text-cyan-300 bg-cyan-950/40">
                 +{mission.xp_reward} XP
               </span>
-            </div>
-            {isCompleted && (
-              <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-500/40 px-3 py-1.5 rounded">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>CLEARED</span>
-              </span>
-            )}
+            </h1>
           </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {isCompleted && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-500/40 px-3 py-1 rounded">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span>CLEARED</span>
+            </span>
+          )}
+
+          <a
+            href={mission.pcap_file}
+            download
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:text-cyan-300 hover:border-cyan-500/40 text-xs transition-colors"
+            title="Download offline PCAP"
+          >
+            <FileDown className="w-3.5 h-3.5" />
+            <span>PCAP</span>
+          </a>
         </div>
       </div>
 
-      {/* Two Column Layout: Guide & Challenge Panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Briefing & Wireshark Guide */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Briefing */}
-          <TerminalPanel title="MISSION BRIEFING" badge="CLASSIFIED" variant="cyan">
-            <div className="space-y-3 text-xs sm:text-sm">
-              <p className="text-slate-300 font-sans leading-relaxed">
-                {mission.briefing}
-              </p>
-              <div className="p-3 bg-cyan-950/20 border border-cyan-500/20 rounded text-cyan-300">
-                <span className="font-bold text-xs uppercase block text-cyan-400 mb-1">
-                  TACTICAL OBJECTIVE:
-                </span>
-                {mission.objective}
-              </div>
-            </div>
-          </TerminalPanel>
-
-          {/* Wireshark Guide */}
+      {/* Split Workspace Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT COLUMN: Mission Briefing, Instructions & Challenge Gateway (5 columns) */}
+        <div className="lg:col-span-5 space-y-4">
+          {/* Briefing Panel */}
           <TerminalPanel
-            title="WIRESHARK FIELD MANUAL"
-            badge="PROTOCOL DOCS"
-            variant="purple"
-          >
-            <div className="space-y-4 text-xs font-mono">
-              <div className="whitespace-pre-line text-slate-300 font-sans leading-relaxed">
-                {mission.wireshark_guide}
-              </div>
-
-              {mission.suggested_filter && (
-                <div className="mt-3 p-3 rounded bg-slate-900/90 border border-cyan-500/30 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 overflow-x-auto">
-                    <Filter className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    <span className="text-[11px] text-slate-400 shrink-0">FILTER:</span>
-                    <code className="text-cyan-300 font-bold text-xs whitespace-nowrap">
-                      {mission.suggested_filter}
-                    </code>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => copyFilter(mission.suggested_filter)}
-                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300 shrink-0 transition-colors"
-                    title="Copy filter to clipboard"
-                  >
-                    {copiedFilter ? (
-                      <Check className="w-4 h-4 text-emerald-400" />
-                    ) : (
-                      <Copy className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              )}
-
-              {/* PCAP Download Banner */}
-              <div className="pt-2 flex items-center justify-between border-t border-slate-800">
-                <span className="text-xs text-slate-400">
-                  TRAINING CAPTURE (PCAP)
-                </span>
-                <a
-                  href={mission.pcap_file}
-                  download
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded bg-cyan-950/40 border border-cyan-500/40 text-cyan-300 hover:bg-cyan-900/40 hover:text-white text-xs transition-all"
-                >
-                  <FileDown className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>DOWNLOAD PCAP</span>
-                </a>
-              </div>
-            </div>
-          </TerminalPanel>
-        </div>
-
-        {/* Right Column: Challenge Submission Terminal */}
-        <div className="space-y-6">
-          <TerminalPanel
-            title="CHALLENGE GATEWAY"
-            badge="LIVE VALIDATION"
+            title="MISSION BRIEF"
+            badge={`TIER 0${mission.order_number}`}
             variant="cyan"
           >
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="text-xs text-cyan-400 font-bold uppercase tracking-wider block mb-1.5">
-                  MISSION QUESTION:
-                </label>
-                <p className="text-xs text-slate-200 font-sans bg-slate-900/60 p-3 rounded border border-slate-800">
-                  {mission.challenge_question}
+            <div className="space-y-3 text-xs leading-relaxed">
+              <p className="text-slate-300 font-sans">
+                {mission.briefing}
+              </p>
+
+              <div className="p-3 bg-cyan-950/30 border border-cyan-500/30 rounded text-cyan-300 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold uppercase text-cyan-400 text-[11px]">
+                  <Target className="w-3.5 h-3.5" />
+                  <span>OBJECTIVE</span>
+                </div>
+                <p className="font-sans text-xs text-slate-200">
+                  {mission.objective}
                 </p>
               </div>
 
-              {/* Submission Result Feedback */}
+              {/* Step-by-Step Instructions */}
+              <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
+                <div className="flex items-center gap-1.5 font-bold uppercase text-slate-400 text-[11px]">
+                  <BookOpen className="w-3.5 h-3.5 text-purple-400" />
+                  <span>ANALYSIS GUIDE</span>
+                </div>
+                <div className="whitespace-pre-line text-slate-400 font-sans text-xs bg-slate-900/60 p-2.5 rounded border border-slate-800">
+                  {mission.wireshark_guide}
+                </div>
+              </div>
+            </div>
+          </TerminalPanel>
+
+          {/* Challenge & Answer Submission Form */}
+          <TerminalPanel
+            title="CHALLENGE GATEWAY"
+            badge="LIVE VALIDATION"
+            variant={isCompleted ? "green" : "cyan"}
+          >
+            <form onSubmit={handleSubmit} className="space-y-3.5 text-xs font-mono">
+              <div>
+                <label className="text-cyan-400 font-bold uppercase tracking-wider block mb-1">
+                  QUESTION:
+                </label>
+                <div className="text-slate-100 font-sans bg-slate-900/80 p-3 rounded border border-cyan-500/20 text-xs">
+                  {mission.challenge_question}
+                </div>
+              </div>
+
+              {/* Feedback Alert */}
               {result && (
                 <div
                   className={`p-3 rounded border text-xs font-mono ${
                     result.correct
-                      ? "bg-emerald-950/60 border-emerald-500/60 text-emerald-300 shadow-green-glow/20"
-                      : "bg-rose-950/60 border-rose-500/60 text-rose-300 shadow-red-glow/20"
+                      ? "bg-emerald-950/70 border-emerald-500/60 text-emerald-300 shadow-green-glow/20"
+                      : "bg-rose-950/70 border-rose-500/60 text-rose-300 shadow-red-glow/20"
                   }`}
                 >
                   <div className="flex items-start gap-2">
@@ -428,7 +380,7 @@ function MissionDetailContent() {
                 </div>
               )}
 
-              {/* Input */}
+              {/* Answer Input */}
               <CyberInput
                 label="OPERATIVE ANSWER"
                 name="answer"
@@ -439,7 +391,6 @@ function MissionDetailContent() {
                 required
               />
 
-              {/* Submit CTA */}
               <CyberButton
                 type="submit"
                 variant={isCompleted ? "green" : "cyan"}
@@ -449,12 +400,12 @@ function MissionDetailContent() {
                 disabled={isCompleted}
                 rightIcon={<Send className="w-3.5 h-3.5" />}
               >
-                {isCompleted ? "CHALLENGE SOLVED" : "SUBMIT ANSWER"}
+                {isCompleted ? "CHALLENGE CLEARED" : "SUBMIT FINDING"}
               </CyberButton>
 
               {/* Hint System */}
               {mission.hints && mission.hints.length > 0 && (
-                <div className="pt-2 border-t border-slate-800">
+                <div className="pt-2 border-t border-slate-800 flex flex-col gap-1.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -462,7 +413,7 @@ function MissionDetailContent() {
                         prev < (mission.hints?.length || 1) - 1 ? prev + 1 : 0
                       )
                     }
-                    className="inline-flex items-center gap-1.5 text-xs text-amber-400/90 hover:text-amber-300 transition-colors"
+                    className="inline-flex items-center gap-1.5 text-xs text-amber-400/90 hover:text-amber-300 transition-colors self-start"
                   >
                     <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
                     <span>
@@ -471,19 +422,19 @@ function MissionDetailContent() {
                   </button>
 
                   {hintIndex >= 0 && mission.hints && (
-                    <div className="mt-2 p-2.5 rounded bg-amber-950/20 border border-amber-500/30 text-amber-300 text-xs font-sans">
-                      <span className="font-bold font-mono text-amber-400 mr-1.5">
+                    <div className="p-2.5 rounded bg-amber-950/30 border border-amber-500/40 text-amber-300 text-xs font-sans">
+                      <strong className="font-mono text-amber-400 mr-1.5">
                         HINT #{hintIndex + 1}:
-                      </span>
+                      </strong>
                       {mission.hints[hintIndex]}
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Progression Link when complete */}
+              {/* Next Mission Advancement Link */}
               {isCompleted && mission.order_number < 5 && (
-                <div className="pt-3 border-t border-slate-800">
+                <div className="pt-2 border-t border-slate-800">
                   <Link href={`/missions/${mission.order_number + 1}`}>
                     <CyberButton variant="cyan" size="sm" className="w-full">
                       ADVANCE TO MISSION 0{mission.order_number + 1} →
@@ -493,6 +444,11 @@ function MissionDetailContent() {
               )}
             </form>
           </TerminalPanel>
+        </div>
+
+        {/* RIGHT COLUMN: Browser-Based Wireshark Packet Analyzer (7 columns) */}
+        <div className="lg:col-span-7">
+          <PacketAnalyzer missionId={mission.order_number} />
         </div>
       </div>
     </div>

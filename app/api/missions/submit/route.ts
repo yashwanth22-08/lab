@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 
 // Fallback mission answers verified strictly on the server (never exposed to client bundle)
-const SERVER_MISSION_ANSWERS: { [id: number]: { answer: string; xp: number; badge?: string } } = {
-  1: { answer: "dns", xp: 250, badge: "first-blood" },
-  2: { answer: "192.168.1.45", xp: 250, badge: "filter-master" },
-  3: { answer: "10.240.12.88", xp: 300, badge: "dns-detective" },
-  4: { answer: "443", xp: 350, badge: "tcp-tracker" },
-  5: { answer: "FLAG{PACKET_MASTER_HUNTER_2026}", xp: 500, badge: "packet-hunter" },
+const SERVER_MISSION_ANSWERS: { [id: number]: { answers: string[]; xp: number; badge?: string } } = {
+  1: { answers: ["icmp", "dns"], xp: 250, badge: "first-blood" },
+  2: { answers: ["192.168.1.45"], xp: 250, badge: "filter-master" },
+  3: { answers: ["10.240.12.88", "update-server.cyberlab.internal"], xp: 300, badge: "dns-detective" },
+  4: { answers: ["443", "https"], xp: 350, badge: "tcp-tracker" },
+  5: { answers: ["flag{packet_master_hunter_2026}"], xp: 500, badge: "packet-hunter" },
 };
 
 export async function POST(request: NextRequest) {
@@ -57,8 +57,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const isCorrect =
-      answer.toLowerCase() === serverCheck.answer.toLowerCase();
+    const cleanAnswer = answer.toLowerCase().trim();
+    const isCorrect = serverCheck.answers.some(
+      (a) => a.toLowerCase() === cleanAnswer
+    );
 
     if (!isCorrect) {
       return NextResponse.json({
