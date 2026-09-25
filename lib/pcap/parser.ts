@@ -9,6 +9,8 @@ import {
   CaptureMetadata,
 } from "@/types/packet";
 
+import { EMBEDDED_PCAP_BASE64 } from "./pcap_data";
+
 // Mapping of missions to their canonical PCAP files (Secured against path traversal)
 export const MISSION_PCAP_MAP: { [missionId: number]: { filename: string; relPath: string } } = {
   1: { filename: "packet-radar.pcapng", relPath: "public/pcaps/mission-01/packet-radar.pcapng" },
@@ -19,6 +21,12 @@ export const MISSION_PCAP_MAP: { [missionId: number]: { filename: string; relPat
 };
 
 export function getMissionPcapBuffer(missionId: number): Buffer {
+  // First check embedded in-memory captures (100% serverless portable)
+  const b64 = EMBEDDED_PCAP_BASE64[missionId];
+  if (b64) {
+    return Buffer.from(b64, "base64");
+  }
+
   const meta = MISSION_PCAP_MAP[missionId];
   if (!meta) {
     throw new Error(`Invalid mission ID ${missionId}. No capture registered.`);
@@ -27,11 +35,11 @@ export function getMissionPcapBuffer(missionId: number): Buffer {
   const cwd = process.cwd();
   const filePath = path.join(cwd, meta.relPath);
 
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`PCAP capture file not found at ${filePath}`);
+  if (fs.existsSync(filePath)) {
+    return fs.readFileSync(filePath);
   }
 
-  return fs.readFileSync(filePath);
+  throw new Error(`PCAP capture file not found for mission ${missionId}`);
 }
 
 function formatMac(buf: Buffer, offset: number): string {
