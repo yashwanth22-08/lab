@@ -9,6 +9,7 @@ import { TerminalPanel } from "@/components/ui/TerminalPanel";
 import { CyberButton } from "@/components/ui/CyberButton";
 import { CyberInput } from "@/components/ui/CyberInput";
 import { PacketAnalyzer } from "@/components/analyzer/PacketAnalyzer";
+import { ReactionMemeToast, type ReactionToastData } from "@/components/ui/ReactionMemeToast";
 import type { Mission, MissionProgress } from "@/types/database";
 import {
   Radar,
@@ -224,6 +225,19 @@ function MissionDetailContent() {
   const [copiedFilter, setCopiedFilter] = useState(false);
   const [showDebriefPreview, setShowDebriefPreview] = useState(false);
 
+  // Meme Reaction Toast state
+  const [wrongAttempts, setWrongAttempts] = useState(0);
+  const [activeReaction, setActiveReaction] = useState<ReactionToastData | null>(null);
+
+  // Auto-dismiss reaction toast after 5 seconds
+  useEffect(() => {
+    if (!activeReaction) return;
+    const timer = setTimeout(() => {
+      setActiveReaction(null);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [activeReaction]);
+
   const [result, setResult] = useState<{
     correct?: boolean;
     xp_awarded?: number;
@@ -286,7 +300,42 @@ function MissionDetailContent() {
       setResult(data);
 
       if (data.correct) {
+        setActiveReaction({
+          image: "/reactions/t4.jpg",
+          title: "MASS! OBJECTIVE CLEARED!",
+          subtitle: "Brilliant analysis, Operative! Telemetry verified.",
+          variant: "correct",
+        });
         await refreshProfile();
+      } else {
+        const nextWrong = wrongAttempts + 1;
+        setWrongAttempts(nextWrong);
+
+        if (nextWrong <= 3) {
+          // First 3 wrong attempts -> t1.jpg
+          setActiveReaction({
+            image: "/reactions/t1.jpg",
+            title: "THAMBI THAPPU!",
+            subtitle: `Wrong finding (Attempt #${nextWrong}). Re-check the display filter!`,
+            variant: "wrong",
+          });
+        } else if (nextWrong <= 5) {
+          // Next 2 attempts (4 and 5) -> t2.jpg
+          setActiveReaction({
+            image: "/reactions/t2.jpg",
+            title: "ENNA PA ITHU...",
+            subtitle: `Wrong finding (Attempt #${nextWrong}). Inspect the packet layers closely!`,
+            variant: "wrong",
+          });
+        } else {
+          // More than 5 (6th attempt onwards) -> t3.jpg
+          setActiveReaction({
+            image: "/reactions/t3.jpg",
+            title: "NAAN ONU AZHUVALIYE... KANN VERKUDHU!",
+            subtitle: `Wrong finding (Attempt #${nextWrong}). Check the Tactical Hints above!`,
+            variant: "wrong",
+          });
+        }
       }
     } catch (err) {
       setResult({
@@ -660,6 +709,13 @@ function MissionDetailContent() {
           <PacketAnalyzer missionId={mission.order_number} />
         </div>
       </div>
+
+      {/* Floating 5-Second Reaction Meme Toast on the Side */}
+      <ReactionMemeToast
+        reaction={activeReaction}
+        onClose={() => setActiveReaction(null)}
+        durationMs={5000}
+      />
     </div>
   );
 }
