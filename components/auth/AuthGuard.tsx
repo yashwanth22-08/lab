@@ -1,17 +1,17 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import type { Profile } from "@/types/database";
-import { Loader2, Terminal, ShieldAlert } from "lucide-react";
 
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
+  updateUsername: (newName: string) => Promise<boolean>;
   signOut: () => Promise<void>;
 }
 
@@ -20,6 +20,7 @@ const AuthContext = createContext<AuthContextType>({
   profile: null,
   loading: true,
   refreshProfile: async () => {},
+  updateUsername: async () => false,
   signOut: async () => {},
 });
 
@@ -30,7 +31,7 @@ interface AuthGuardProps {
   requireAuth?: boolean;
 }
 
-export function AuthGuard({ children, requireAuth = true }: AuthGuardProps) {
+export function AuthGuard({ children }: AuthGuardProps) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,7 +39,7 @@ export function AuthGuard({ children, requireAuth = true }: AuthGuardProps) {
   const pathname = usePathname();
   const supabase = createClient();
 
-  const fetchProfile = async (userId: string) => {
+  const fetchProfile = useCallback(async (userId: string) => {
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -52,7 +53,54 @@ export function AuthGuard({ children, requireAuth = true }: AuthGuardProps) {
     } catch (err) {
       console.error("Error fetching player profile:", err);
     }
-  };
+  }, [supabase]);
+
+  // Seamlessly auto-provision/restore a student session without showing any login screen
+  const autoSignInStudent = useCallback(async (forcedName?: string) => {
+    try {
+      let candidateName = forcedName || "Student";
+      if (!forcedName) {
+        try {
+          const stored = localStorage.getItem("ph_saved_username");
+          if (stored && stored.trim().length >= 2) {
+            candidateName = stored.trim();
+          } else {
+            candidateName = `Student_${Math.floor(100 + Math.random() * 900)}`;
+            localStorage.setItem("ph_saved_username", candidateName);
+          }
+        } catch {
+          candidateName = `Student_${Math.floor(100 + Math.random() * 900)}`;
+        }
+      }
+
+      const res = await fetch("/api/auth/username", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: candidateName }),
+      });
+
+      const data = await res.json();
+
+      if (data.success && data.credentials) {
+        const { data: signData, error: signError } = await supabase.auth.signInWithPassword({
+          email: data.credentials.email,
+          password: data.credentials.password,
+        });
+
+        if (!signError && signData?.user) {
+          setUser(signData.user);
+          await fetchProfile(signData.user.id);
+          try {
+            localStorage.setItem("ph_saved_username", candidateName);
+          } catch {}
+          return true;
+        }
+      }
+    } catch (err) {
+      console.error("Auto student sign-in error:", err);
+    }
+    return false;
+  }, [supabase, fetchProfile]);
 
   const refreshProfile = async () => {
     if (user?.id) {
@@ -60,12 +108,24 @@ export function AuthGuard({ children, requireAuth = true }: AuthGuardProps) {
     }
   };
 
+  const updateUsername = async (newName: string): Promise<boolean> => {
+    setLoading(true);
+    const success = await autoSignInStudent(newName.trim());
+    setLoading(false);
+    return success;
+  };
+
   const signOut = async () => {
+    setLoading(true);
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
-    router.push("/login");
-    router.refresh();
+    try {
+      localStorage.removeItem("ph_saved_username");
+    } catch {}
+    // Automatically initialize a fresh clean student session
+    await autoSignInStudent();
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -83,14 +143,12 @@ export function AuthGuard({ children, requireAuth = true }: AuthGuardProps) {
           setUser(session.user);
           await fetchProfile(session.user.id);
         } else {
-          setUser(null);
-          setProfile(null);
-          if (requireAuth) {
-            router.push(`/login?redirectTo=${encodeURIComponent(pathname)}`);
-          }
+          // No user session yet — automatically provision one in the background!
+          await autoSignInStudent();
         }
       } catch (err) {
         console.error("Auth init error:", err);
+        await autoSignInStudent();
       } finally {
         if (mounted) setLoading(false);
       }
@@ -104,11 +162,8 @@ export function AuthGuard({ children, requireAuth = true }: AuthGuardProps) {
       if (!mounted) return;
 
       if (event === "SIGNED_OUT" || !session) {
-        setUser(null);
-        setProfile(null);
-        if (requireAuth) {
-          router.push(`/login?redirectTo=${encodeURIComponent(pathname)}`);
-        }
+        // Automatically maintain active student session
+        await autoSignInStudent();
       } else if (session?.user) {
         setUser(session.user);
         await fetchProfile(session.user.id);
@@ -119,39 +174,18 @@ export function AuthGuard({ children, requireAuth = true }: AuthGuardProps) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, [requireAuth, pathname, router, supabase]);
-
-  if (loading) {
-    return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center font-mono">
-        <div className="relative p-8 rounded-lg bg-slate-950/80 border border-cyan-500/30 shadow-cyan-glow flex flex-col items-center gap-4 text-center">
-          {/* Subtle Cyber Radar Indicator */}
-          <div className="relative w-16 h-16 flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full border border-cyan-500/20 animate-ping" />
-            <div className="absolute inset-2 rounded-full border border-cyan-400/40 animate-pulse" />
-            <Loader2 className="w-8 h-8 text-cyan-400 animate-spin" />
-          </div>
-
-          <div className="space-y-1">
-            <h3 className="text-sm tracking-widest text-cyan-400 font-bold uppercase">
-              AUTHENTICATING...
-            </h3>
-            <p className="text-xs text-slate-500 tracking-wider">
-              ESTABLISHING ENCRYPTED OPERATIVE SESSION
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (requireAuth && !user) {
-    return null;
-  }
+  }, [supabase, autoSignInStudent, fetchProfile]);
 
   return (
     <AuthContext.Provider
-      value={{ user, profile, loading, refreshProfile, signOut }}
+      value={{
+        user,
+        profile,
+        loading,
+        refreshProfile,
+        updateUsername,
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>

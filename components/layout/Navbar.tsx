@@ -1,104 +1,31 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import type { User } from "@supabase/supabase-js";
-import type { Profile } from "@/types/database";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthGuard";
 import { CyberButton } from "@/components/ui/CyberButton";
 import {
   Shield,
-  LogOut,
   Trophy,
   Radar,
   User as UserIcon,
   Menu,
   X,
   Radio,
+  Edit3,
+  Check,
+  RotateCcw,
 } from "lucide-react";
 
 export function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const supabase = createClient();
+  const { profile, updateUsername, signOut } = useAuth();
 
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-
-    async function checkUser() {
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (!mounted) return;
-
-        if (session?.user) {
-          setUser(session.user);
-          const { data } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", session.user.id)
-            .single();
-
-          if (mounted && data) {
-            setProfile(data as Profile);
-          }
-        } else {
-          setUser(null);
-          setProfile(null);
-        }
-      } catch (err) {
-        console.error("Navbar auth sync error:", err);
-      }
-    }
-
-    checkUser();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!mounted) return;
-      if (session?.user) {
-        setUser(session.user);
-        const { data } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", session.user.id)
-          .single();
-        if (mounted && data) setProfile(data as Profile);
-      } else {
-        setUser(null);
-        setProfile(null);
-      }
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, [supabase, pathname]);
-
-  const handleLogout = async () => {
-    setSigningOut(true);
-    try {
-      await supabase.auth.signOut();
-      setUser(null);
-      setProfile(null);
-      router.push("/login");
-      router.refresh();
-    } catch (err) {
-      console.error("Signout error:", err);
-    } finally {
-      setSigningOut(false);
-      setMobileMenuOpen(false);
-    }
-  };
+  const [nameModalOpen, setNameModalOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [savingName, setSavingName] = useState(false);
 
   const navLinks = [
     { href: "/missions", label: "MISSIONS", icon: <Radar className="w-4 h-4" /> },
@@ -106,6 +33,18 @@ export function Navbar() {
     { href: "/profile", label: "PROFILE", icon: <UserIcon className="w-4 h-4" /> },
     { href: "/admin", label: "TEACHER LAB", icon: <Shield className="w-4 h-4 text-emerald-400" /> },
   ];
+
+  const handleSaveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName.trim() || newName.trim().length < 2) return;
+    setSavingName(true);
+    try {
+      await updateUsername(newName.trim());
+      setNameModalOpen(false);
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-cyan-500/20 bg-slate-950/85 backdrop-blur-md">
@@ -121,7 +60,7 @@ export function Navbar() {
                 ◈ PACKET HUNTER
               </span>
             </div>
-            <span className="text-[9px] text-slate-500 tracking-widest uppercase block -mt-1">
+            <span className="text-[9px] text-slate-500 tracking-widest uppercase block -mt-1 font-sans">
               CYBER TRAINING LAB
             </span>
           </div>
@@ -152,45 +91,42 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Right CTA / User Status */}
+        {/* Right CTA / Active Student Status (Direct Access, No Login Required) */}
         <div className="hidden md:flex items-center gap-3">
-          {user ? (
-            <div className="flex items-center gap-3.5">
-              {profile && (
-                <div className="text-right">
-                  <div className="text-sm font-bold text-white tracking-wide">
-                    {profile.name}
-                  </div>
-                  <div className="text-xs text-cyan-400 font-mono">
-                    {profile.roll_number} • <strong className="text-amber-300">{profile.total_xp} XP</strong>
-                  </div>
-                </div>
-              )}
+          <div className="flex items-center gap-3">
+            <div className="text-right font-sans">
+              <div className="text-sm font-bold text-white tracking-wide flex items-center justify-end gap-1.5">
+                <span>{profile?.name || "Student"}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewName(profile?.name || "");
+                    setNameModalOpen(true);
+                  }}
+                  className="text-slate-400 hover:text-cyan-300 transition-colors p-0.5 rounded"
+                  title="Click to edit your name"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="text-xs text-cyan-400 font-mono">
+                {profile?.roll_number || "PH-LAB"} •{" "}
+                <strong className="text-amber-300">{profile?.total_xp || 0} XP</strong>
+              </div>
+            </div>
 
-              <CyberButton
-                onClick={handleLogout}
-                variant="outline"
-                size="sm"
-                loading={signingOut}
-                leftIcon={<LogOut className="w-3.5 h-3.5" />}
-              >
-                LOGOUT
-              </CyberButton>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <Link href="/login">
-                <CyberButton variant="outline" size="sm">
-                  LOGIN
-                </CyberButton>
-              </Link>
-              <Link href="/register">
-                <CyberButton variant="cyan" size="sm">
-                  REGISTER
-                </CyberButton>
-              </Link>
-            </div>
-          )}
+            <button
+              onClick={() => {
+                setNewName(profile?.name || "");
+                setNameModalOpen(true);
+              }}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-sans text-slate-300 hover:text-white transition-colors flex items-center gap-1.5"
+              title="Change your username"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Change Name</span>
+            </button>
+          </div>
         </div>
 
         {/* Mobile menu button */}
@@ -232,39 +168,79 @@ export function Navbar() {
           </div>
 
           <div className="pt-3 border-t border-slate-800">
-            {user ? (
-              <div className="space-y-3">
-                {profile && (
-                  <div className="px-2">
-                    <p className="text-xs font-bold text-white uppercase">{profile.name}</p>
-                    <p className="text-[10px] text-cyan-400">{profile.roll_number} • {profile.total_xp} XP</p>
-                  </div>
-                )}
-                <CyberButton
-                  onClick={handleLogout}
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  loading={signingOut}
-                  leftIcon={<LogOut className="w-4 h-4" />}
+            <div className="flex items-center justify-between px-2 py-1">
+              <div>
+                <p className="text-sm font-bold text-white uppercase">{profile?.name || "Student"}</p>
+                <p className="text-xs text-cyan-400 font-mono">{profile?.total_xp || 0} XP</p>
+              </div>
+              <button
+                onClick={() => {
+                  setNewName(profile?.name || "");
+                  setNameModalOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-cyan-950/60 border border-cyan-500/40 text-cyan-300 text-xs font-sans"
+              >
+                ✏️ Edit Name
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Simple Inline Change Name Modal */}
+      {nameModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in font-sans">
+          <div className="max-w-sm w-full rounded-2xl bg-slate-900 border border-cyan-500/40 shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <span>✏️ Set Student Name</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setNameModalOpen(false)}
+                className="text-slate-400 hover:text-white text-sm"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveName} className="space-y-3.5">
+              <div>
+                <label className="text-xs text-slate-300 font-bold block mb-1">
+                  Enter your Name or Nickname:
+                </label>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. Rahul, Alex, or CyberScout"
+                  required
+                  autoFocus
+                  className="w-full bg-slate-950 text-white text-base px-3.5 py-2.5 rounded-xl border border-cyan-500/40 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
+                />
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Your progress and XP will be saved under this name.
+                </p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setNameModalOpen(false)}
+                  className="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
                 >
-                  LOGOUT
-                </CyberButton>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingName || !newName.trim()}
+                  className="px-4 py-2 rounded-lg text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 flex items-center gap-1.5 transition-colors shadow-md shadow-cyan-500/20"
+                >
+                  {savingName ? "Saving..." : "Save Name"}
+                </button>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
-                  <CyberButton variant="outline" size="sm" className="w-full">
-                    LOGIN
-                  </CyberButton>
-                </Link>
-                <Link href="/register" onClick={() => setMobileMenuOpen(false)}>
-                  <CyberButton variant="cyan" size="sm" className="w-full">
-                    REGISTER
-                  </CyberButton>
-                </Link>
-              </div>
-            )}
+            </form>
           </div>
         </div>
       )}

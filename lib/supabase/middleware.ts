@@ -52,26 +52,12 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
+  const { pathname } = request.nextUrl;
 
-  // Protected routes: /missions, /profile
-  const isProtectedRoute =
-    pathname.startsWith("/missions") || pathname.startsWith("/profile");
-
-  if (isProtectedRoute && !user) {
+  // No login or register page needed — route straight into missions
+  if (pathname === "/login" || pathname === "/register") {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirectTo", pathname);
-    return NextResponse.redirect(url);
-  }
-
-  // Auth routes: /login, /register
-  const isAuthRoute = pathname === "/login" || pathname === "/register";
-  if (isAuthRoute && user) {
-    const url = request.nextUrl.clone();
-    const redirectTo = request.nextUrl.searchParams.get("redirectTo") || "/missions";
-    url.pathname = redirectTo;
-    url.searchParams.delete("redirectTo");
+    url.pathname = "/missions";
     return NextResponse.redirect(url);
   }
 

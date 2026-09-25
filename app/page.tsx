@@ -56,11 +56,11 @@ export default function HomePage() {
 
         {/* CTA Action Buttons */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Link href="/register">
+          <Link href="/missions">
             <CyberButton
               variant="cyan"
               size="lg"
-              className="w-full sm:w-auto"
+              className="w-full sm:w-auto font-bold"
               rightIcon={<ArrowRight className="w-5 h-5" />}
             >
               START THE LAB
