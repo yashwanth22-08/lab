@@ -120,7 +120,14 @@ export function RegisterForm() {
       return;
     }
 
-    setLoading(true);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    if (supabaseUrl.includes("placeholder-project") || !supabaseUrl) {
+      setFormError(
+        "Supabase credentials not configured yet! Please update .env.local with your real NEXT_PUBLIC_SUPABASE_URL and Anon key."
+      );
+      setLoading(false);
+      return;
+    }
 
     try {
       // 1. Check if roll number is already registered in profiles

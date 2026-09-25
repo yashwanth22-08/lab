@@ -33,7 +33,14 @@ export function LoginForm() {
       return;
     }
 
-    setLoading(true);
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    if (supabaseUrl.includes("placeholder-project") || !supabaseUrl) {
+      setErrorMsg(
+        "Supabase credentials not configured yet! Please update .env.local with your real NEXT_PUBLIC_SUPABASE_URL and Anon key."
+      );
+      setLoading(false);
+      return;
+    }
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({

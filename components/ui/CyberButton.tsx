@@ -41,6 +41,7 @@ export function CyberButton({
 
   return (
     <button
+      suppressHydrationWarning
       disabled={disabled || loading}
       className={`
         relative inline-flex items-center justify-center font-mono font-semibold uppercase

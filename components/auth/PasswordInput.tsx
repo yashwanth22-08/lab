@@ -91,6 +91,7 @@ export function PasswordInput({
         </div>
 
         <input
+          suppressHydrationWarning
           id={id || name}
           name={name}
           type={showPassword ? "text" : "password"}

@@ -42,6 +42,7 @@ export const CyberInput = forwardRef<HTMLInputElement, CyberInputProps>(
           )}
 
           <input
+            suppressHydrationWarning
             id={inputId}
             ref={ref}
             className={`
