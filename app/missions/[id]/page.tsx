@@ -13,7 +13,6 @@ import type { Mission, MissionProgress } from "@/types/database";
 import {
   Radar,
   ArrowLeft,
-  FileDown,
   CheckCircle2,
   AlertTriangle,
   Lightbulb,
@@ -26,6 +25,13 @@ import {
   Check,
   Target,
   BookOpen,
+  ShieldAlert,
+  Workflow,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
+  Radio,
 } from "lucide-react";
 
 const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
@@ -38,18 +44,30 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     xp_reward: 250,
     pcap_file: "/pcaps/mission-01/packet-radar.pcapng",
     briefing:
-      "Welcome Operative. An unidentified workstation beaconed outward across internal subnets. Your task is to inspect the capture file in the Packet Analyzer, identify the transmission frame sent from 192.168.10.20, and determine its network protocol.",
+      "Welcome Operative. An unidentified workstation beaconed outward across internal subnets. Your task is to inspect the capture file in the Packet Analyzer, isolate the transmission sent from 192.168.10.20, and determine its network protocol.",
     objective:
       "Find the packet sent from 192.168.10.20 in the Packet Analyzer. Identify the protocol name used.",
     wireshark_guide:
-      "1. Examine the Packet Table in the right panel.\n2. Scroll down or apply a display filter: `ip.src == 192.168.10.20`.\n3. Click on the packet row to inspect its protocol layers in the Packet Details panel.\n4. Check the Protocol column or Internet Protocol layer.",
+      "1. Examine the Packet Table in the right panel.\n2. In the Display Filter bar, type `ip.src == 192.168.10.20` and press Enter.\n3. Click on the packet row in the table to inspect its protocol layers.\n4. Check the Protocol column or the Internet Control Message Protocol layer.",
     suggested_filter: "ip.src == 192.168.10.20",
     challenge_question:
       "What protocol is being used for the packet sent from 192.168.10.20?",
     hints: [
-      "Look at the Packet Table or apply the filter `ip.src == 192.168.10.20`.",
-      "Check the Protocol column in the table or the Internet Control Message Protocol layer in Packet Details.",
+      "STAGE 1 — RECON FILTER: In the Wireshark Display Filter bar on the right, type: `ip.src == 192.168.10.20` and click Apply (or press Enter). This isolates all transmissions originating from host 192.168.10.20.",
+      "STAGE 2 — PACKET LOCATING: Examine the filtered Packet Table. You will see Packet #6 sent from 192.168.10.20 to 192.168.10.1. Click on that row to highlight it.",
+      "STAGE 3 — EXACT EXTRACTION: Check the 'Protocol' column badge for Packet #6, or expand the bottom layer in the Packet Details tree ('Internet Control Message Protocol'). The answer is: ICMP.",
     ],
+    real_world_debrief: {
+      threat_scenario:
+        "When an attacker establishes initial access on an enterprise workstation, their immediate objective is discovering neighboring internal servers, domain controllers, and gateway routers (Host & Subnet Discovery).",
+      soc_workflow:
+        "In a real Security Operations Center (SOC), SIEM alerts flag unexplained transmissions from newly attached internal IPs. Analysts pivot into full packet captures (PCAP) to distinguish whether the node is generating benign DHCP/DNS traffic or actively probing internal subnets using ICMP pings or ARP scans.",
+      mitre_attack: "Remote System Discovery",
+      mitre_technique_id: "T1018",
+      tools_used: ["Wireshark", "Zeek (conn.log)", "Suricata IDS", "Splunk ES"],
+      takeaway:
+        "Never trust internal traffic blindly. Lateral movement and C2 beaconing always start with unexpected protocol traffic from internal endpoints.",
+    },
   },
   2: {
     id: 2,
@@ -69,9 +87,21 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     challenge_question:
       "What is the Source IP address sending the ICMP Echo (ping) request?",
     hints: [
-      "Type `icmp` into the filter bar to isolate ICMP frames from background TCP and DNS traffic.",
-      "Inspect the Source column for the ping request frame (e.g. 192.168.1.45).",
+      "STAGE 1 — RECON FILTER: Type `icmp` into the filter bar and press Enter (or click the quick preset button [icmp] above the table). This hides hundreds of background TCP/DNS frames.",
+      "STAGE 2 — PACKET LOCATING: Look at the filtered packets. Notice there is an 'Echo (ping) request' and an 'Echo (ping) reply'. Click the first packet with Info 'Echo (ping) request'.",
+      "STAGE 3 — EXACT EXTRACTION: Look at the 'Source' column in the table, or expand 'Internet Protocol Version 4' in Packet Details to find the Source IP address: 192.168.1.45.",
     ],
+    real_world_debrief: {
+      threat_scenario:
+        "Threat actors use automated ICMP ping sweeps (`nmap -sn 192.168.1.0/24`) to quickly map which enterprise servers are online before launching exploit payloads.",
+      soc_workflow:
+        "SOC intrusion detection systems (Snort/Suricata) detect ICMP traffic bursts. Responders extract the originating Source IP from the PCAP, correlate it with Active Directory user sessions, and apply firewall isolation rules to quarantine the compromised host.",
+      mitre_attack: "Active Scanning: Vulnerability & Ping Scanning",
+      mitre_technique_id: "T1595.002",
+      tools_used: ["Wireshark", "Snort", "Suricata", "Arkime (Moloch)", "Palo Alto Networks"],
+      takeaway:
+        "ICMP is often allowed through internal firewalls for network troubleshooting, making it a prime vector for reconnaissance and covert tunneling if left unmonitored.",
+    },
   },
   3: {
     id: 3,
@@ -91,9 +121,21 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     challenge_question:
       "What IP address was returned in the DNS response for update-server.cyberlab.internal?",
     hints: [
-      "Apply the filter `dns` and find the response packet.",
-      "Expand 'Domain Name System' in Packet Details to see the resolved IP address (10.240.12.88).",
+      "STAGE 1 — RECON FILTER: Apply the display filter: `dns`. This filters out TCP/UDP transport noise and displays only Domain Name System queries and responses.",
+      "STAGE 2 — PACKET LOCATING: In the filtered table, look for the response packet (Info starts with 'Standard query response ... A update-server.cyberlab.internal'). Click to select it.",
+      "STAGE 3 — EXACT EXTRACTION: In the Packet Details panel, expand the 'Domain Name System (response)' layer, then inspect the 'Resolved Answer IP' or 'Answer RDATA' field. Enter the IP: 10.240.12.88.",
     ],
+    real_world_debrief: {
+      threat_scenario:
+        "Over 90% of modern malware families (including Cobalt Strike, Emotet, and LockBit) use DNS to resolve Command & Control (C2) domains or execute DNS tunneling to bypass perimeter defenses.",
+      soc_workflow:
+        "Threat hunters analyze DNS request/response logs (such as Zeek `dns.log`) to uncover suspicious domain queries, measure beaconing intervals, and immediately sinkhole the resolved IP address across enterprise DNS firewalls (Cisco Umbrella / Cloudflare Gateway).",
+      mitre_attack: "Application Layer Protocol: DNS",
+      mitre_technique_id: "T1071.004",
+      tools_used: ["Wireshark", "Zeek (dns.log)", "Cisco Umbrella", "PassiveTotal", "VirusTotal"],
+      takeaway:
+        "DNS is the backbone of cyber threat hunting. Monitoring DNS responses is one of the most effective ways to identify malware before it downloads malicious payloads.",
+    },
   },
   4: {
     id: 4,
@@ -113,9 +155,21 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     challenge_question:
       "What destination port was targeted in the initial TCP SYN packet?",
     hints: [
-      "Apply filter: tcp.flags.syn == 1 && tcp.flags.ack == 0",
-      "Look at the Destination Port inside the Transmission Control Protocol header (e.g. 443).",
+      "STAGE 1 — RECON FILTER: Type the filter: `tcp.flags.syn == 1 && tcp.flags.ack == 0` and press Enter. This isolates the very first packet of the TCP 3-way handshake.",
+      "STAGE 2 — PACKET LOCATING: Select the resulting SYN packet from the table. Look down at the Packet Details panel and locate the 'Transmission Control Protocol' (TCP) header layer.",
+      "STAGE 3 — EXACT EXTRACTION: Expand the TCP header layer. Inspect the 'Destination Port' field. Look for the standard secure web port number: 443.",
     ],
+    real_world_debrief: {
+      threat_scenario:
+        "Penetration testers and adversaries run stealth SYN scans (`nmap -sS`) to discover open listening services without completing full TCP connections, attempting to avoid application logging.",
+      soc_workflow:
+        "SOC analysts reconstruct TCP handshake states: SYN (client initiating) → SYN-ACK (server accepting) → ACK (connection established). If repeated half-open handshakes (SYN followed by immediate RST) appear across hundreds of ports, it indicates active port scanning.",
+      mitre_attack: "Network Service Discovery",
+      mitre_technique_id: "T1046",
+      tools_used: ["Wireshark", "Zeek (conn.log flags S0/SF)", "Tcpdump", "Nmap", "Corelight"],
+      takeaway:
+        "Understanding TCP state flags (SYN, ACK, FIN, RST) is fundamental to network defense. It allows security analysts to distinguish between legitimate user sessions and unauthorized port scanning.",
+    },
   },
   5: {
     id: 5,
@@ -135,10 +189,21 @@ const CANONICAL_MISSIONS: { [id: number]: Partial<Mission> } = {
     challenge_question:
       "What is the secret flag retrieved from the suspicious stream payload?",
     hints: [
-      "Filter for `tcp.port == 8443` to isolate the exfiltration stream.",
-      "Look at the ASCII column in the Packet Bytes panel for the flag.",
-      "The answer is formatted like FLAG{PACKET_MASTER_...}",
+      "STAGE 1 — RECON FILTER: Filter the traffic by typing `tcp.port == 8443` into the display filter bar. This zeroes in on the suspicious non-standard high-port communication stream.",
+      "STAGE 2 — PACKET LOCATING: Look for the packet carrying payload data with flags `[PSH, ACK]`. Click to select it and look down at the bottom 'RAW PACKET BYTES' panel.",
+      "STAGE 3 — EXACT EXTRACTION: In the Packet Bytes hex dump, read the ASCII text column on the right side. Scan down until you see the secret string starting with 'FLAG{'. Submit: FLAG{PACKET_MASTER_HUNTER_2026}.",
     ],
+    real_world_debrief: {
+      threat_scenario:
+        "Data exfiltration over non-standard high ports (like 8443 or 8080) is an attacker evasion tactic designed to bypass perimeter egress filters that only monitor standard ports 80/443.",
+      soc_workflow:
+        "Network forensics analysts use Wireshark's 'Follow TCP Stream' and raw hex/ASCII inspection to reconstruct exfiltrated documents, extract stolen API keys or database dumps, and determine the exact scope of a data breach for regulatory reporting.",
+      mitre_attack: "Exfiltration Over Alternative Protocol",
+      mitre_technique_id: "T1048.003",
+      tools_used: ["Wireshark (Follow Stream)", "NetworkMiner", "CyberChef", "Suricata DLP", "Elastic Security"],
+      takeaway:
+        "Deep packet inspection (DPI) of payload bytes is crucial. Port numbers can be spoofed, but examining the raw data bytes reveals the exact truth of what was transmitted.",
+    },
   },
 };
 
@@ -156,6 +221,8 @@ function MissionDetailContent() {
   const [answer, setAnswer] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [hintIndex, setHintIndex] = useState(-1);
+  const [copiedFilter, setCopiedFilter] = useState(false);
+  const [showDebriefPreview, setShowDebriefPreview] = useState(false);
 
   const [result, setResult] = useState<{
     correct?: boolean;
@@ -174,13 +241,11 @@ function MissionDetailContent() {
           .eq("order_number", missionId)
           .maybeSingle();
 
-        if (dbMission) {
-          // Merge with canonical metadata
-          setMission({
-            ...CANONICAL_MISSIONS[missionId],
-            ...dbMission,
-          });
-        }
+        // Always merge with canonical metadata so hints & debriefs are guaranteed
+        setMission({
+          ...(dbMission || {}),
+          ...CANONICAL_MISSIONS[missionId],
+        } as Mission);
 
         const { data: dbProgress } = await supabase
           .from("mission_progress")
@@ -233,6 +298,13 @@ function MissionDetailContent() {
     }
   };
 
+  const copyFilter = (text?: string) => {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    setCopiedFilter(true);
+    setTimeout(() => setCopiedFilter(false), 2000);
+  };
+
   if (!mission) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12 font-mono text-center">
@@ -248,68 +320,67 @@ function MissionDetailContent() {
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 font-mono space-y-5">
-      {/* Top Workspace Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-cyan-500/20 pb-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/missions"
-            className="inline-flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 font-bold uppercase tracking-wider transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>MISSION HUB</span>
-          </Link>
+      {/* Top Breadcrumb Navigation */}
+      <div className="flex items-center justify-between text-xs border-b border-slate-800 pb-3">
+        <Link
+          href="/missions"
+          className="inline-flex items-center gap-1.5 text-slate-400 hover:text-cyan-400 transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>RETURN TO MISSIONS HUB</span>
+        </Link>
 
+        <div className="flex items-center gap-3">
+          <span className="text-slate-500 uppercase">
+            XP BOUNTY: <strong className="text-cyan-400">{mission.xp_reward} XP</strong>
+          </span>
           <span className="text-slate-700">|</span>
-
-          <div>
-            <h1 className="text-lg sm:text-xl font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <span>MISSION 0{mission.order_number}: {mission.title}</span>
-              <span className="text-xs px-2 py-0.5 rounded border border-cyan-500/40 text-cyan-300 bg-cyan-950/40">
-                +{mission.xp_reward} XP
-              </span>
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {isCompleted && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-bold bg-emerald-950/60 border border-emerald-500/40 px-3 py-1 rounded">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>CLEARED</span>
-            </span>
-          )}
-
-          <a
-            href={mission.pcap_file}
-            download
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:text-cyan-300 hover:border-cyan-500/40 text-xs transition-colors"
-            title="Download offline PCAP"
+          <span
+            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+              mission.difficulty === "BEGINNER"
+                ? "bg-emerald-950/60 border border-emerald-500/40 text-emerald-400"
+                : mission.difficulty === "INTERMEDIATE"
+                ? "bg-amber-950/60 border border-amber-500/40 text-amber-400"
+                : "bg-rose-950/60 border border-rose-500/40 text-rose-400"
+            }`}
           >
-            <FileDown className="w-3.5 h-3.5" />
-            <span>PCAP</span>
-          </a>
+            {mission.difficulty}
+          </span>
         </div>
       </div>
 
-      {/* Split Workspace Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN: Mission Briefing, Instructions & Challenge Gateway (5 columns) */}
+      {/* Main Split Grid: 5 Columns Left (Briefing/Submission/Debrief) | 7 Columns Right (Wireshark Analyzer) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN: Mission Briefing, Objectives, Hints & Answer Gateway */}
         <div className="lg:col-span-5 space-y-4">
-          {/* Briefing Panel */}
+          {/* Mission Briefing Panel */}
           <TerminalPanel
-            title="MISSION BRIEF"
-            badge={`TIER 0${mission.order_number}`}
-            variant="cyan"
+            title={`MISSION 0${mission.order_number}: ${mission.title.toUpperCase()}`}
+            badge={isCompleted ? "CLEARED" : "ACTIVE OBJECTIVE"}
+            variant={isCompleted ? "green" : "cyan"}
           >
-            <div className="space-y-3 text-xs leading-relaxed">
-              <p className="text-slate-300 font-sans">
-                {mission.briefing}
-              </p>
+            <div className="space-y-3.5 text-xs font-mono">
+              <div>
+                <span className="text-slate-500 uppercase tracking-wider block mb-0.5 text-[10px]">
+                  SUBTITLE:
+                </span>
+                <p className="text-cyan-400 font-bold text-xs">{mission.subtitle}</p>
+              </div>
 
-              <div className="p-3 bg-cyan-950/30 border border-cyan-500/30 rounded text-cyan-300 space-y-1">
+              <div>
+                <span className="text-slate-500 uppercase tracking-wider block mb-0.5 text-[10px]">
+                  SITUATION BRIEF:
+                </span>
+                <p className="text-slate-300 font-sans text-xs leading-relaxed">
+                  {mission.briefing}
+                </p>
+              </div>
+
+              {/* Primary Objective Banner */}
+              <div className="p-2.5 rounded bg-cyan-950/30 border border-cyan-500/30 space-y-1">
                 <div className="flex items-center gap-1.5 font-bold uppercase text-cyan-400 text-[11px]">
                   <Target className="w-3.5 h-3.5" />
-                  <span>OBJECTIVE</span>
+                  <span>PRIMARY OBJECTIVE</span>
                 </div>
                 <p className="font-sans text-xs text-slate-200">
                   {mission.objective}
@@ -326,6 +397,31 @@ function MissionDetailContent() {
                   {mission.wireshark_guide}
                 </div>
               </div>
+
+              {/* Suggested Filter Quick-Copy */}
+              {mission.suggested_filter && (
+                <div className="p-2 rounded bg-slate-900/80 border border-cyan-500/20 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 overflow-x-auto">
+                    <Filter className="w-3 h-3 text-cyan-400 shrink-0" />
+                    <span className="text-[10px] text-slate-400">FILTER:</span>
+                    <code className="text-cyan-300 text-xs font-bold whitespace-nowrap">
+                      {mission.suggested_filter}
+                    </code>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyFilter(mission.suggested_filter)}
+                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300 transition-colors shrink-0"
+                    title="Copy filter to clipboard"
+                  >
+                    {copiedFilter ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              )}
             </div>
           </TerminalPanel>
 
@@ -361,19 +457,25 @@ function MissionDetailContent() {
                       <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                     )}
                     <div>
-                      <p className="font-bold uppercase tracking-wider">
-                        {result.correct ? "✓ ACCESS GRANTED" : "✕ INCORRECT TELEMETRY"}
+                      <p className="font-bold">
+                        {result.correct
+                          ? "OBJECTIVE ACCOMPLISHED!"
+                          : "INCORRECT TELEMETRY SUBMISSION"}
                       </p>
-                      <p className="text-[11px] mt-0.5">{result.message}</p>
-                      {result.xp_awarded && result.xp_awarded > 0 ? (
-                        <p className="text-cyan-300 font-bold mt-1">
-                          +{result.xp_awarded} XP AWARDED TO OPERATIVE PROFILE
-                        </p>
-                      ) : null}
-                      {result.badge_awarded && (
-                        <p className="text-purple-300 font-bold mt-0.5">
-                          🎖️ BADGE UNLOCKED: {result.badge_awarded.toUpperCase()}
-                        </p>
+                      <p className="text-[11px] mt-0.5 text-slate-300 font-sans">
+                        {result.message}
+                      </p>
+                      {result.correct && result.xp_awarded && (
+                        <div className="mt-1.5 flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded bg-emerald-900/60 text-emerald-300 text-[10px] font-bold">
+                            +{result.xp_awarded} XP REWARDED
+                          </span>
+                          {result.badge_awarded && (
+                            <span className="px-2 py-0.5 rounded bg-cyan-900/60 text-cyan-300 text-[10px] font-bold">
+                              ★ BADGE UNLOCKED: {result.badge_awarded.toUpperCase()}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -403,30 +505,55 @@ function MissionDetailContent() {
                 {isCompleted ? "CHALLENGE CLEARED" : "SUBMIT FINDING"}
               </CyberButton>
 
-              {/* Hint System */}
+              {/* Interactive Progressive Hints Hub */}
               {mission.hints && mission.hints.length > 0 && (
-                <div className="pt-2 border-t border-slate-800 flex flex-col gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setHintIndex((prev) =>
-                        prev < (mission.hints?.length || 1) - 1 ? prev + 1 : 0
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 text-xs text-amber-400/90 hover:text-amber-300 transition-colors self-start"
-                  >
-                    <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                    <span>
-                      {hintIndex === -1 ? "NEED A TACTICAL HINT?" : "NEXT HINT"}
+                <div className="pt-3 border-t border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-xs text-amber-400 font-bold uppercase tracking-wider">
+                      <Lightbulb className="w-3.5 h-3.5" />
+                      <span>TACTICAL HINTS & CLUES</span>
+                    </div>
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      {hintIndex >= 0 ? `CLUE ${hintIndex + 1} OF ${mission.hints.length}` : "3 TIERS AVAILABLE"}
                     </span>
-                  </button>
+                  </div>
 
-                  {hintIndex >= 0 && mission.hints && (
-                    <div className="p-2.5 rounded bg-amber-950/30 border border-amber-500/40 text-amber-300 text-xs font-sans">
-                      <strong className="font-mono text-amber-400 mr-1.5">
-                        HINT #{hintIndex + 1}:
-                      </strong>
-                      {mission.hints[hintIndex]}
+                  {/* Hint Level Selector Pills */}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {mission.hints.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setHintIndex(hintIndex === idx ? -1 : idx)}
+                        className={`py-1 px-1.5 text-[10px] rounded border font-mono uppercase transition-all flex items-center justify-center gap-1 ${
+                          hintIndex === idx
+                            ? "bg-amber-500/20 border-amber-400 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.2)] font-bold"
+                            : "bg-slate-900/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-300"
+                        }`}
+                      >
+                        <span>{idx === 0 ? "1. FILTER" : idx === 1 ? "2. LOCATE" : "3. ANSWER"}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Active Hint Content Card */}
+                  {hintIndex >= 0 && mission.hints[hintIndex] && (
+                    <div className="p-3 rounded bg-amber-950/25 border border-amber-500/40 text-amber-200 text-xs font-sans space-y-1.5 animate-fadeIn">
+                      <div className="flex items-center justify-between text-[11px] font-mono font-bold text-amber-400">
+                        <span>
+                          {hintIndex === 0 && "STAGE 1: RECON DISPLAY FILTER"}
+                          {hintIndex === 1 && "STAGE 2: PACKET INSPECTION & HIGHLIGHT"}
+                          {hintIndex === 2 && "STAGE 3: DIRECT ANSWER EXTRACTION"}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setHintIndex((prev) => (prev < mission.hints!.length - 1 ? prev + 1 : 0))}
+                          className="text-[10px] underline hover:text-amber-300"
+                        >
+                          Next Clue →
+                        </button>
+                      </div>
+                      <p className="leading-relaxed text-amber-200/90">{mission.hints[hintIndex]}</p>
                     </div>
                   )}
                 </div>
@@ -444,6 +571,88 @@ function MissionDetailContent() {
               )}
             </form>
           </TerminalPanel>
+
+          {/* REAL-WORLD CYBER DEFENSE DEBRIEF (Visible upon completion or toggled) */}
+          {mission.real_world_debrief && (
+            <TerminalPanel
+              title="REAL-WORLD CYBER DEFENSE DEBRIEF"
+              badge={isCompleted ? "VERIFIED MISSION INTEL" : "SOC FIELD GUIDE"}
+              variant={isCompleted ? "green" : "purple"}
+            >
+              <div className="space-y-3.5 text-xs font-sans">
+                {/* Header Banner */}
+                <div
+                  className={`p-3 rounded border ${
+                    isCompleted
+                      ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-200"
+                      : "bg-purple-950/40 border-purple-500/40 text-purple-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-mono font-bold text-[11px] mb-1">
+                    <ShieldAlert className="w-4 h-4 text-cyan-400" />
+                    <span className="uppercase tracking-wider">
+                      How Real Security Analysts Use This
+                    </span>
+                  </div>
+                  <p className="text-slate-300 text-xs leading-relaxed">
+                    {mission.real_world_debrief.threat_scenario}
+                  </p>
+                </div>
+
+                {/* SOC Analyst Workflow */}
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-cyan-400 uppercase">
+                    <Workflow className="w-3.5 h-3.5 text-cyan-400" />
+                    <span>SOC Analyst & Incident Responder Workflow</span>
+                  </div>
+                  <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800 text-slate-300 leading-relaxed">
+                    {mission.real_world_debrief.soc_workflow}
+                  </div>
+                </div>
+
+                {/* MITRE ATT&CK & Forensics Tools Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px]">
+                  {/* MITRE ATT&CK */}
+                  <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800 flex flex-col justify-between">
+                    <span className="text-slate-400 text-[10px] uppercase font-bold">
+                      MITRE ATT&CK Technique
+                    </span>
+                    <span className="text-purple-300 font-bold mt-1">
+                      {mission.real_world_debrief.mitre_attack}
+                    </span>
+                    <span className="text-slate-500 text-[10px] mt-0.5 font-mono">
+                      ID: {mission.real_world_debrief.mitre_technique_id}
+                    </span>
+                  </div>
+
+                  {/* Industry Tools */}
+                  <div className="p-2.5 rounded bg-slate-900/80 border border-slate-800 flex flex-col justify-between">
+                    <span className="text-slate-400 text-[10px] uppercase font-bold">
+                      Industry Forensics Tools
+                    </span>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {mission.real_world_debrief.tools_used.map((tool) => (
+                        <span
+                          key={tool}
+                          className="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 text-[10px]"
+                        >
+                          {tool}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tactical Takeaway */}
+                <div className="p-2.5 rounded bg-slate-950 border border-cyan-500/20 text-slate-300">
+                  <span className="font-mono font-bold text-cyan-400 mr-1.5 uppercase text-[11px]">
+                    Key Cybersecurity Takeaway:
+                  </span>
+                  {mission.real_world_debrief.takeaway}
+                </div>
+              </div>
+            </TerminalPanel>
+          )}
         </div>
 
         {/* RIGHT COLUMN: Browser-Based Wireshark Packet Analyzer (7 columns) */}

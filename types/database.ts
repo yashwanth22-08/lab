@@ -23,6 +23,14 @@ export interface Mission {
   suggested_filter?: string;
   challenge_question: string;
   hints?: string[];
+  real_world_debrief?: {
+    threat_scenario: string;
+    soc_workflow: string;
+    mitre_attack: string;
+    mitre_technique_id: string;
+    tools_used: string[];
+    takeaway: string;
+  };
   created_at?: string;
 }
 
