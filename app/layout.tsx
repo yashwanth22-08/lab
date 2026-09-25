@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
+import { CyberBackground } from "@/components/layout/CyberBackground";
 
 export const metadata: Metadata = {
   title: "PACKET HUNTER — Gamified Wireshark Cybersecurity Lab",
@@ -19,6 +20,9 @@ export default function RootLayout({
         {/* Subtle Cyber Grid Background & Scanlines */}
         <div className="fixed inset-0 cyber-grid pointer-events-none z-0 opacity-40" />
         <div className="fixed inset-0 scanlines pointer-events-none z-0 opacity-20" />
+
+        {/* Dynamic OGL Particles Background */}
+        <CyberBackground />
 
         {/* Global Navigation */}
         <Navbar />
