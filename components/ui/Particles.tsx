@@ -124,19 +124,23 @@ export default function Particles({
     if (!container) return;
 
     let renderer: Renderer;
+    let gl: any;
     try {
       renderer = new Renderer({
         dpr: pixelRatio,
         depth: false,
         alpha: true,
       });
-    } catch {
+      gl = renderer.gl;
+      if (!gl || !gl.canvas) {
+        return;
+      }
+      container.appendChild(gl.canvas);
+      gl.clearColor(0, 0, 0, 0);
+    } catch (e) {
+      console.warn("WebGL not supported or initialization failed:", e);
       return;
     }
-
-    const gl = renderer.gl;
-    container.appendChild(gl.canvas);
-    gl.clearColor(0, 0, 0, 0);
 
     const camera = new Camera(gl, { fov: 15 });
     camera.position.set(0, 0, cameraDistance);
