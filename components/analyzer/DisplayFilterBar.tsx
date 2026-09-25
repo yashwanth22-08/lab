@@ -36,6 +36,11 @@ export function DisplayFilterBar({
   const [inputVal, setInputVal] = useState(currentFilter);
   const [showHelp, setShowHelp] = useState(false);
 
+  // Sync internal state when external filter changes
+  React.useEffect(() => {
+    setInputVal(currentFilter);
+  }, [currentFilter]);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onApplyFilter(inputVal.trim());

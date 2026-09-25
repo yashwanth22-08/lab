@@ -220,6 +220,7 @@ function MissionDetailContent() {
   );
   const [progress, setProgress] = useState<MissionProgress | null>(null);
   const [answer, setAnswer] = useState("");
+  const [activeFilter, setActiveFilter] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [hintIndex, setHintIndex] = useState(-1);
   const [copiedFilter, setCopiedFilter] = useState(false);
@@ -228,6 +229,15 @@ function MissionDetailContent() {
   // Meme Reaction Toast state
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [activeReaction, setActiveReaction] = useState<ReactionToastData | null>(null);
+
+  // Beginner teaching helper hints
+  const answerHelp = {
+    1: { placeholder: "e.g. DNS or ICMP", example: "Protocol name (e.g. DNS)" },
+    2: { placeholder: "e.g. 192.168.1.45", example: "IPv4 address of the ping sender" },
+    3: { placeholder: "e.g. 10.240.12.88", example: "IPv4 address returned in DNS answer" },
+    4: { placeholder: "e.g. 443", example: "Target destination port number" },
+    5: { placeholder: "e.g. FLAG{...}", example: "Full exfiltrated flag starting with FLAG{" },
+  }[missionId] || { placeholder: "Enter answer...", example: "Look at packet details" };
 
   // Auto-dismiss reaction toast after 5 seconds
   useEffect(() => {
@@ -398,6 +408,25 @@ function MissionDetailContent() {
         </div>
       </div>
 
+      {/* Classroom Teaching & Beginner Walkthrough Banner */}
+      <div className="p-3.5 rounded-lg bg-cyan-950/20 border border-cyan-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs font-sans text-slate-300">
+        <div className="flex items-start gap-2.5">
+          <div className="p-1.5 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-400 shrink-0 mt-0.5">
+            <Lightbulb className="w-4 h-4" />
+          </div>
+          <div>
+            <span className="font-bold text-cyan-300 uppercase tracking-wider font-mono text-[11px] block">
+              🎓 Beginner Lab Walkthrough (Teaching Mode)
+            </span>
+            <p className="text-slate-300 mt-0.5 text-xs">
+              <strong>Step 1:</strong> Read the objective on the left. &nbsp;•&nbsp;
+              <strong>Step 2:</strong> Click <span className="text-cyan-300 font-mono">⚡ Apply to Wireshark</span> to isolate matching packets. &nbsp;•&nbsp;
+              <strong>Step 3:</strong> Click a packet row on the right, read its details, and submit your answer!
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Main Split Grid: 5 Columns Left (Briefing/Submission/Debrief) | 7 Columns Right (Wireshark Analyzer) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Mission Briefing, Objectives, Hints & Answer Gateway */}
@@ -447,28 +476,38 @@ function MissionDetailContent() {
                 </div>
               </div>
 
-              {/* Suggested Filter Quick-Copy */}
+              {/* Suggested Filter Quick-Apply & Quick-Copy */}
               {mission.suggested_filter && (
-                <div className="p-2 rounded bg-slate-900/80 border border-cyan-500/20 flex items-center justify-between gap-2">
+                <div className="p-2 rounded bg-slate-900/80 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 overflow-x-auto">
                     <Filter className="w-3 h-3 text-cyan-400 shrink-0" />
-                    <span className="text-[10px] text-slate-400">FILTER:</span>
-                    <code className="text-cyan-300 text-xs font-bold whitespace-nowrap">
+                    <span className="text-[10px] text-slate-400">RECOMMENDED FILTER:</span>
+                    <code className="text-cyan-300 text-xs font-bold whitespace-nowrap bg-slate-950 px-1 py-0.5 rounded border border-slate-800">
                       {mission.suggested_filter}
                     </code>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => copyFilter(mission.suggested_filter)}
-                    className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300 transition-colors shrink-0"
-                    title="Copy filter to clipboard"
-                  >
-                    {copiedFilter ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveFilter(mission.suggested_filter || "")}
+                      className="px-2 py-1 rounded bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 hover:text-white hover:bg-cyan-900/80 text-[10px] font-bold flex items-center gap-1 transition-colors"
+                      title="Apply this filter directly into the Wireshark table"
+                    >
+                      <span>⚡ Apply to Wireshark</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyFilter(mission.suggested_filter)}
+                      className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-cyan-300 transition-colors shrink-0"
+                      title="Copy filter to clipboard"
+                    >
+                      {copiedFilter ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -532,15 +571,21 @@ function MissionDetailContent() {
               )}
 
               {/* Answer Input */}
-              <CyberInput
-                label="OPERATIVE ANSWER"
-                name="answer"
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
-                placeholder="Enter case-insensitive answer..."
-                disabled={isCompleted || submitting}
-                required
-              />
+              <div className="space-y-1.5">
+                <CyberInput
+                  label="OPERATIVE ANSWER"
+                  name="answer"
+                  value={answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                  placeholder={answerHelp.placeholder}
+                  disabled={isCompleted || submitting}
+                  required
+                />
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-sans px-1">
+                  <span className="text-cyan-400 font-bold font-mono">💡 HINT:</span>
+                  <span>{answerHelp.example}</span>
+                </div>
+              </div>
 
               <CyberButton
                 type="submit"
@@ -706,7 +751,11 @@ function MissionDetailContent() {
 
         {/* RIGHT COLUMN: Browser-Based Wireshark Packet Analyzer (7 columns) */}
         <div className="lg:col-span-7">
-          <PacketAnalyzer missionId={mission.order_number} />
+          <PacketAnalyzer
+            missionId={mission.order_number}
+            activeFilter={activeFilter}
+            onFilterChange={setActiveFilter}
+          />
         </div>
       </div>
 

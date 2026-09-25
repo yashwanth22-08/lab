@@ -104,6 +104,7 @@ export function Navbar() {
     { href: "/missions", label: "MISSIONS", icon: <Radar className="w-4 h-4" /> },
     { href: "/leaderboard", label: "LEADERBOARD", icon: <Trophy className="w-4 h-4" /> },
     { href: "/profile", label: "PROFILE", icon: <UserIcon className="w-4 h-4" /> },
+    { href: "/admin", label: "TEACHER LAB", icon: <Shield className="w-4 h-4 text-emerald-400" /> },
   ];
 
   return (
